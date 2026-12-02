@@ -6,7 +6,7 @@ Save avto.net listings, organize folders, follow price/status changes, compare s
 
 ## Release status
 
-Candidate **1.1.0**; previous version **1.0.4** confirmed from the actual Google update-service package. Upload/submission/publication have not occurred. See [release notes](CHANGELOG.md).
+Candidate **1.2.0** is in [main](https://github.com/flegardev/Avtonet-garage/pull/6). The last version independently retrieved from Google's update service was **1.0.4**. Store submission and publication of **1.2.0** remain unverified. See the [release notes](CHANGELOG.md).
 
 The complete extension is in **`extension/`**. The TypeScript modules in `src/` are retained separately and are not the extension entry point. Full historical source was recovered from PR #1, rather than replacing the product with the incomplete module library.
 
@@ -55,4 +55,4 @@ Test fixtures only; these screenshots do not represent real user activity.
 
 A private shortlist for your next car. Full-tab garage; compact launcher; highlighted comparison differences and asking-price gaps; personal buying notes and checklist; validated merge-only backup recovery.
 
-[Product and release limits](docs/flagship/PRODUCT.md) · [Research](docs/flagship/RESEARCH.md) · [Store material draft](docs/flagship/STORE_MATERIALS.md). This candidate has not been submitted or published.
+[Product and release limits](docs/flagship/PRODUCT.md) · [Research](docs/flagship/RESEARCH.md) · [Store material draft](docs/flagship/STORE_MATERIALS.md).
