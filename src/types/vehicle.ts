@@ -21,7 +21,7 @@ export type VehicleBodyStyle = z.infer<typeof VehicleBodyStyleSchema>;
  * Full vehicle listing entity
  */
 export const VehicleListingSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   make: z.string().min(1),
   model: z.string().min(1),
   year: z.number().int().min(1950).max(2030),
@@ -73,7 +73,7 @@ export type ValuationResult = z.infer<typeof ValuationResultSchema>;
  * Service Maintenance Log
  */
 export const ServiceRecordSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   vehicleId: z.string(),
   serviceName: z.string().min(1),
   performedAtDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),

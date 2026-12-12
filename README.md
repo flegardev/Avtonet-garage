@@ -1,5 +1,15 @@
 # AvtoNetGaraža
 
+A browser extension for saving vehicle listings and reviewing listing history.
+
+[Release and store status](#release-status) · [Screenshots](#screenshots) · [FlegarDev portfolio](https://flegardev-portfolio.vercel.app/)
+
+## Project status
+
+The repository distinguishes the recovered published package from the locally tested redesign candidate. The extension instructions cover unpacked testing and packaging. Publication is tracked separately in the release notes.
+
+Source entry points are organized in `extension`, `docs`, `tests`. See [security reporting](SECURITY.md) for sensitive findings.
+
 Save avto.net listings, organize folders, follow price/status changes, compare saved vehicles, and record ownership expenses and the next service date.
 
 [Chrome Web Store](https://chromewebstore.google.com/detail/fgpcanlkfjelbccblfpgmobgfmahpiia) · [Repository](https://github.com/flegardev/Avtonet-garage)
