@@ -27,7 +27,7 @@ def verify():
         if file.is_file() and file not in {archive, archive.with_suffix(".zip.sha256")}
     }
     allowed = re.compile(
-        r"(?:manifest\.json|(?:popup|sidepanel)\.html|icons/icon(?:16|32|48|128)\.png|"
+        r"(?:manifest\.json|(?:popup|sidepanel|workspace)\.html|icons/icon(?:16|32|48|128)\.png|"
         r"assets/[A-Za-z0-9._-]+\.(?:css|js|woff2|svg|webp|png))"
     )
     with ZipFile(archive) as package:
@@ -41,6 +41,15 @@ def verify():
             # read() verifies the CRC before returning each entry.
             require(file.read_bytes() == package.read(entry), f"Content mismatch for {name}")
 
+        for name in names:
+            if name.endswith(".js"):
+                code = package.read(name)
+                for marker in (b"synthetic-v1", b"new-price-layout", b"prodano-badge"):
+                    require(marker not in code, f"Offline provider marker in {name}")
+        popup = package.read("popup.html").decode()
+        scripts = re.findall(r'src="/?(assets/[^"]+\.js)"', popup)
+        require(len(scripts) == 1 and len(package.read(scripts[0])) < 12000, "Launcher budget exceeded")
+        require("modulepreload" not in popup and b"import{" not in package.read(scripts[0]), "Unexpected initial popup dependencies")
         manifest = json.loads(package.read("manifest.json"))
         require(manifest["manifest_version"] == 3 and manifest["version"] == version, "Incorrect version")
         require(set(manifest["permissions"]) == {"storage", "sidePanel"}, "Unexpected permissions")
@@ -53,7 +62,7 @@ def verify():
 
         for icon in (*manifest["icons"].values(), *manifest["action"]["default_icon"].values()):
             require(icon in expected, f"Missing icon {icon}")
-        for page in (manifest["action"]["default_popup"], manifest["side_panel"]["default_path"]):
+        for page in ("workspace.html",manifest["action"]["default_popup"], manifest["side_panel"]["default_path"]):
             refs = re.findall(r'(?:src|href)="([^"]+)"', package.read(page).decode())
             require(any(ref.endswith(".js") for ref in refs), f"Missing script for {page}")
             for ref in refs:

@@ -69,7 +69,7 @@ async function shot(name, fullPage = false) {
   console.log(name, JSON.stringify(issues));
 }
 try {
-  await p.goto(url + "popup.html?workspace=1");
+  await p.goto(url + "workspace.html");
   await p.locator(".empty").waitFor();
   await p.keyboard.press("Tab");
   expect(await p.evaluate(() => document.activeElement.tagName)).toBe("BUTTON");
@@ -224,7 +224,7 @@ try {
   await expect.poll(async () => (await storage()).ag_vehicles.length).toBe(4);
   await ctx.close();
   ({ ctx, p, url } = await launch());
-  await p.goto(url + "popup.html?workspace=1#1");
+  await p.goto(url + "workspace.html#1");
   await expect(p.locator(".vehicle")).toHaveCount(4);
   expect((await storage()).ag_vehicles[3].buyerNotes).toBe(
     "Preveri račune za servis.",
@@ -276,7 +276,7 @@ try {
   const extra = (await storage()).ag_vehicles[4];
   expect(extra.photo).toMatch(/^data:image\/jpeg/);
   expect(extra.priceNum).toBe(12500.5);
-  await p.goto(url + "popup.html?workspace=1#1");
+  await p.goto(url + "workspace.html#1");
   await p.locator(".vehicle img").waitFor();
   await shot("long-title");
   await p.evaluate(() => chrome.storage.local.set({ ag_vehicles: "corrupt" }));

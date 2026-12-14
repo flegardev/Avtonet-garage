@@ -20,10 +20,8 @@ import {
   Bell,
   Settings,
   Plus,
-  ChevronRight,
   Sun,
   Moon,
-  PanelRight,
   LockKeyhole,
   Pencil,
   ExternalLink,
@@ -76,9 +74,8 @@ const icons = [
   Bell,
   Settings,
 ];
-const side = location.pathname.endsWith("sidepanel.html"),
-  popup = !side && !location.search.includes("workspace");
-document.body.className = popup ? "popup" : side ? "side" : "workspace";
+const side = location.pathname.endsWith("sidepanel.html");
+document.body.className = side ? "side" : "workspace";
 const backup = async () => download(await exportBackup());
 function Recovery() {
   return (
@@ -148,6 +145,11 @@ function App() {
     window.addEventListener("unhandledrejection", problem);
     window.addEventListener("hashchange", hash);
     chrome.storage.local.onChanged.addListener(refresh);
+    if (location.hash === "#1/new") {
+      history.replaceState(null, "", "#1");
+      routeTo("#1");
+      edit(undefined);
+    }
     void refresh();
     return () => {
       window.removeEventListener("hashchange", hash);
@@ -190,13 +192,11 @@ function App() {
   const open = (i: number, id?: string) =>
     chrome.tabs.create({
       url: chrome.runtime.getURL(
-        "popup.html?workspace=1#" +
-          i +
-          (id ? "/" + encodeURIComponent(id) : ""),
+        "workspace.html#" + i + (id ? "/" + encodeURIComponent(id) : ""),
       ),
     });
   const go = (i: number, id?: string) => {
-    if (popup || (side && ![3, 4].includes(i))) {
+    if (side && ![3, 4].includes(i)) {
       void open(i, id);
       return;
     }
@@ -315,433 +315,382 @@ function App() {
             edit(null);
             notify("Vozilo je shranjeno.");
             if (side) go(4, data.id);
-            else if (!popup && page > 1) go(page, data.id);
+            else if (page > 1) go(page, data.id);
           }}
         />
       )}
-      {popup ? (
-        <main className="compact">
-          {brand}
-          <p>Shranjena vozila · {sorted.length}</p>
-          <button className="primary" onClick={() => go(0)}>
-            Odpri garažo <ChevronRight />
-          </button>
-          <div className="row">
-            {add}
-            <button
-              onClick={async () => {
-                const w = await chrome.windows.getCurrent();
-                if (w.id != null)
-                  await chrome.sidePanel.open({ windowId: w.id });
-              }}
-            >
-              <PanelRight />
-              Stranska plošča
-            </button>
-          </div>
-          <h2>Nazadnje dodano</h2>
-          {sorted.slice(0, 3).map((x) => (
-            <button className="recent" key={x.id} onClick={() => go(4, x.id)}>
-              <span>{x.title}</span>
-              <b>{eur(x.priceNum)}</b>
-            </button>
-          ))}
-          {!sorted.length && <p>Dodajte prvo vozilo z ročnim vnosom.</p>}
-          {g.notifications[0] && <p>{g.notifications[0].message}</p>}
-          <div className="row">
-            <button onClick={() => go(2)}>
-              <Scale />
-              Primerjava ({chosen.length})
-            </button>
-            <button onClick={() => go(9)}>
-              <Settings />
-              Nastavitve
-            </button>
-          </div>
-        </main>
-      ) : (
-        <div className="shell">
-          {!side && (
-            <aside>
+      <div className="shell">
+        {!side && (
+          <aside>
+            {brand}
+            <nav aria-label="Garaža">
+              {titles.map((title, i) => {
+                const Icon = icons[i];
+                return (
+                  <button
+                    key={title}
+                    aria-current={page === i ? "page" : undefined}
+                    onClick={() => go(i)}
+                  >
+                    <Icon />
+                    {title}
+                    {(i === 2 || i === 8) && (
+                      <small>{i === 2 ? chosen.length : unread}</small>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+            <div className="signature">
+              <LockKeyhole /> Samo v tej napravi
+              <br />
+              <b>FlegarDev</b> · 2.0
+            </div>
+          </aside>
+        )}
+        <main>
+          {side && (
+            <div className="row">
               {brand}
-              <nav aria-label="Garaža">
-                {titles.map((title, i) => {
-                  const Icon = icons[i];
-                  return (
-                    <button
-                      key={title}
-                      aria-current={page === i ? "page" : undefined}
-                      onClick={() => go(i)}
-                    >
-                      <Icon />
-                      {title}
-                      {(i === 2 || i === 8) && (
-                        <small>{i === 2 ? chosen.length : unread}</small>
-                      )}
-                    </button>
-                  );
-                })}
-              </nav>
-              <div className="signature">
-                <LockKeyhole /> Samo v tej napravi
-                <br />
-                <b>FlegarDev</b> · 2.0
-              </div>
-            </aside>
+              <button onClick={() => open(0)} aria-label="Odpri garažo">
+                <ExternalLink />
+              </button>
+            </div>
           )}
-          <main>
-            {side && (
-              <div className="row">
-                {brand}
-                <button onClick={() => open(0)} aria-label="Odpri garažo">
-                  <ExternalLink />
-                </button>
+          <header className="top">
+            <div>
+              <div className="kicker">
+                {side ? "STRANSKA PLOŠČA" : "OSEBNA GARAŽA"} /{" "}
+                {String(page + 1).padStart(2, "0")}
               </div>
+              <h1>{titles[page]}</h1>
+            </div>
+            <div className="row">
+              {page !== 9 && themeSwitch}
+              {add}
+            </div>
+          </header>
+          <Suspense fallback={busy}>
+            {page < 2 && (
+              <Shortlist key={route} {...actions} overview={page === 0} />
             )}
-            <header className="top">
-              <div>
-                <div className="kicker">
-                  {side ? "STRANSKA PLOŠČA" : "OSEBNA GARAŽA"} /{" "}
-                  {String(page + 1).padStart(2, "0")}
-                </div>
-                <h1>{titles[page]}</h1>
-              </div>
-              <div className="row">
-                {page !== 9 && themeSwitch}
-                {add}
-              </div>
-            </header>
-            <Suspense fallback={busy}>
-              {page < 2 && (
-                <Shortlist key={route} {...actions} overview={page === 0} />
-              )}
-              {page === 2 && (
-                <>
-                  <div className="panel row choose">
-                    <select
-                      aria-label="Dodaj v primerjavo"
-                      value=""
-                      onChange={(e) => toggle(record(g, e.target.value))}
-                    >
-                      <option value="" disabled>
-                        Dodaj v primerjavo
-                      </option>
-                      {sorted
-                        .filter((x) => !chosen.includes(x.id))
-                        .map((x) => (
-                          <option value={x.id} key={x.id}>
-                            {x.title}
-                          </option>
-                        ))}
-                    </select>
-                    {chosen.map((id) => (
-                      <button key={id} onClick={() => toggle({ id })}>
-                        {g.vehicles.find((x) => x.id === id)?.title || "Manjka"}{" "}
-                        ×
-                      </button>
-                    ))}
-                  </div>
-                  <Compare
-                    vehicles={g.vehicles.filter((x) => chosen.includes(x.id))}
-                  />
-                </>
-              )}
-              {page >= 3 &&
-                page <= 7 &&
-                (v ? (
-                  <div key={v.id} className="stack">
-                    <div className="panel row selector">
-                      {picker}
-                      <b>{eur(v.priceNum)}</b>
-                      <button onClick={() => edit(v)}>
-                        <Pencil />
-                        Uredi
-                      </button>
-                      <button
-                        aria-pressed={chosen.includes(v.id)}
-                        onClick={() => toggle(v)}
-                      >
-                        <Scale />
-                        Primerjaj
-                      </button>
-                      {v.url && (
-                        <a
-                          href={v.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          Oglas ↗
-                        </a>
-                      )}
-                    </div>
-                    {page === 4 && (
-                      <section className="panel brief">
-                        <h2>{v.title}</h2>
-                        <p>
-                          {[
-                            v.specs.year,
-                            v.specs.fuel,
-                            v.specs.transmission,
-                            v.specs.mileage &&
-                              v.specs.mileage.replace(/\s*km$/i, "") + " km",
-                            v.specs.power,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
-                        {v.buyerNotes && (
-                          <p className="ag-note">{v.buyerNotes}</p>
-                        )}
-                        <small>
-                          {v.savedAt
-                            ? "Shranjeno " +
-                              new Date(v.savedAt).toLocaleDateString("sl-SI")
-                            : "Datum ni znan"}{" "}
-                          · Brez samodejnega preverjanja
-                        </small>
-                      </section>
-                    )}
-                    {side && (
-                      <>
-                        <div className="row">
-                          <button onClick={() => go(3, v.id)}>Cene</button>
-                          <button onClick={() => go(4, v.id)}>
-                            Svetovalec
-                          </button>
-                          <button onClick={() => open(5, v.id)}>Ogled ↗</button>
-                        </div>
-                        <form
-                          className="panel"
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            void patch({
-                              buyerNotes: String(
-                                new FormData(e.currentTarget).get("notes"),
-                              ),
-                            });
-                          }}
-                        >
-                          <label>
-                            Hitri zapiski
-                            <textarea
-                              name="notes"
-                              key={v.buyerNotes}
-                              defaultValue={v.buyerNotes}
-                            />
-                          </label>
-                          <button>Shrani zapiske</button>
-                        </form>
-                      </>
-                    )}
-                    {page === 3 && (
-                      <Prices v={v} vehicles={g.vehicles} patch={patch} />
-                    )}
-                    {page === 4 && (
-                      <Advisor v={v} vehicles={g.vehicles} patch={patch} />
-                    )}
-                    {page === 5 && <Inspection vehicle={v} save={patch} />}
-                    {page === 6 && <Costs vehicle={v} save={patch} />}
-                    {page === 7 && (
-                      <>
-                        {sorted.some((x) => x.stage === "Kupljeno") && (
-                          <div className="panel row">
-                            <strong>Kupljena vozila</strong>
-                            {sorted
-                              .filter((x) => x.stage === "Kupljeno")
-                              .map((x) => (
-                                <button
-                                  key={x.id}
-                                  aria-pressed={x.id === v.id}
-                                  onClick={() => go(7, x.id)}
-                                >
-                                  {x.title}
-                                </button>
-                              ))}
-                          </div>
-                        )}
-                        {v.stage !== "Kupljeno" && (
-                          <div className="panel row">
-                            Vozilo še ni označeno kot kupljeno.
-                            <button
-                              onClick={() => patch({ stage: "Kupljeno" })}
-                            >
-                              Označi kot kupljeno
-                            </button>
-                          </div>
-                        )}
-                        <Ownership
-                          vehicle={v}
-                          record={g.ownership[v.id]}
-                          save={(next) =>
-                            mutate((d) => {
-                              record(d, v.id);
-                              if (
-                                JSON.stringify(d.ownership[v.id]) !==
-                                JSON.stringify(g.ownership[v.id])
-                              )
-                                throw Error(
-                                  "Evidenca se je spremenila. Preverite vnos.",
-                                );
-                              d.ownership[v.id] = next;
-                            })
-                          }
-                        />
-                      </>
-                    )}
-                  </div>
-                ) : (
-                  <section className="panel empty">
-                    <h2>Najprej dodajte vozilo</h2>
-                    {add}
-                  </section>
-                ))}
-              {page === 8 && (
-                <section className="panel">
-                  <div className="row">
-                    <h2>Neprebrano · {unread}</h2>
-                    <button
-                      disabled={!unread}
-                      onClick={() =>
-                        mutate((d) =>
-                          d.notifications.forEach((n) => (n.read = true)),
-                        )
-                      }
-                    >
-                      Označi kot prebrano
+            {page === 2 && (
+              <>
+                <div className="panel row choose">
+                  <select
+                    aria-label="Dodaj v primerjavo"
+                    value=""
+                    onChange={(e) => toggle(record(g, e.target.value))}
+                  >
+                    <option value="" disabled>
+                      Dodaj v primerjavo
+                    </option>
+                    {sorted
+                      .filter((x) => !chosen.includes(x.id))
+                      .map((x) => (
+                        <option value={x.id} key={x.id}>
+                          {x.title}
+                        </option>
+                      ))}
+                  </select>
+                  {chosen.map((id) => (
+                    <button key={id} onClick={() => toggle({ id })}>
+                      {g.vehicles.find((x) => x.id === id)?.title || "Manjka"} ×
                     </button>
-                    <button
-                      disabled={!g.notifications.length}
-                      onClick={() => {
-                        if (confirm("Izbrišem vsa obvestila?"))
-                          void mutate((d) => {
-                            d.notifications = [];
-                          });
-                      }}
-                    >
-                      Počisti
-                    </button>
-                  </div>
-                  {!g.notifications.length && (
-                    <p>
-                      Tu bodo prikazana znižanja in dosežene ciljne cene ob
-                      ročnem vnosu.
-                    </p>
-                  )}
-                  {g.notifications.map((n) => (
-                    <p key={n.id}>
-                      {!n.read && "● "}
-                      {new Date(n.createdAt).toLocaleDateString("sl-SI")} ·{" "}
-                      {n.message}
-                    </p>
                   ))}
-                </section>
-              )}
-              {page === 9 && (
-                <>
-                  <section className="panel stack">
-                    <h2>Prikaz in zasebnost</h2>
-                    <div className="row">
-                      {themeSwitch}
-                      {theme === "dark" ? "Temna tema" : "Svetla tema"}
-                    </div>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={!!g.settings.trackViews}
-                        onChange={(e) => {
-                          const checked = e.target.checked;
-                          void mutate((d) => {
-                            d.settings.trackViews = checked;
-                            if (!checked)
-                              for (const x of d.vehicles) delete x.viewedAt;
+                </div>
+                <Compare
+                  vehicles={g.vehicles.filter((x) => chosen.includes(x.id))}
+                />
+              </>
+            )}
+            {page >= 3 &&
+              page <= 7 &&
+              (v ? (
+                <div key={v.id} className="stack">
+                  <div className="panel row selector">
+                    {picker}
+                    <b>{eur(v.priceNum)}</b>
+                    <button onClick={() => edit(v)}>
+                      <Pencil />
+                      Uredi
+                    </button>
+                    <button
+                      aria-pressed={chosen.includes(v.id)}
+                      onClick={() => toggle(v)}
+                    >
+                      <Scale />
+                      Primerjaj
+                    </button>
+                    {v.url && (
+                      <a href={v.url} target="_blank" rel="noopener noreferrer">
+                        Oglas ↗
+                      </a>
+                    )}
+                  </div>
+                  {page === 4 && (
+                    <section className="panel brief">
+                      <h2>{v.title}</h2>
+                      <p>
+                        {[
+                          v.specs.year,
+                          v.specs.fuel,
+                          v.specs.transmission,
+                          v.specs.mileage &&
+                            v.specs.mileage.replace(/\s*km$/i, "") + " km",
+                          v.specs.power,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                      {v.buyerNotes && (
+                        <p className="ag-note">{v.buyerNotes}</p>
+                      )}
+                      <small>
+                        {v.savedAt
+                          ? "Shranjeno " +
+                            new Date(v.savedAt).toLocaleDateString("sl-SI")
+                          : "Datum ni znan"}{" "}
+                        · Brez samodejnega preverjanja
+                      </small>
+                    </section>
+                  )}
+                  {side && (
+                    <>
+                      <div className="row">
+                        <button onClick={() => go(3, v.id)}>Cene</button>
+                        <button onClick={() => go(4, v.id)}>Svetovalec</button>
+                        <button onClick={() => open(5, v.id)}>Ogled ↗</button>
+                      </div>
+                      <form
+                        className="panel"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void patch({
+                            buyerNotes: String(
+                              new FormData(e.currentTarget).get("notes"),
+                            ),
                           });
                         }}
-                      />{" "}
-                      Beleži zadnje oglede znotraj garaže
-                    </label>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={g.settings.notificationsEnabled}
-                        onChange={(e) =>
-                          settings({ notificationsEnabled: e.target.checked })
+                      >
+                        <label>
+                          Hitri zapiski
+                          <textarea
+                            name="notes"
+                            key={v.buyerNotes}
+                            defaultValue={v.buyerNotes}
+                          />
+                        </label>
+                        <button>Shrani zapiske</button>
+                      </form>
+                    </>
+                  )}
+                  {page === 3 && (
+                    <Prices v={v} vehicles={g.vehicles} patch={patch} />
+                  )}
+                  {page === 4 && (
+                    <Advisor v={v} vehicles={g.vehicles} patch={patch} />
+                  )}
+                  {page === 5 && <Inspection vehicle={v} save={patch} />}
+                  {page === 6 && <Costs vehicle={v} save={patch} />}
+                  {page === 7 && (
+                    <>
+                      {sorted.some((x) => x.stage === "Kupljeno") && (
+                        <div className="panel row">
+                          <strong>Kupljena vozila</strong>
+                          {sorted
+                            .filter((x) => x.stage === "Kupljeno")
+                            .map((x) => (
+                              <button
+                                key={x.id}
+                                aria-pressed={x.id === v.id}
+                                onClick={() => go(7, x.id)}
+                              >
+                                {x.title}
+                              </button>
+                            ))}
+                        </div>
+                      )}
+                      {v.stage !== "Kupljeno" && (
+                        <div className="panel row">
+                          Vozilo še ni označeno kot kupljeno.
+                          <button onClick={() => patch({ stage: "Kupljeno" })}>
+                            Označi kot kupljeno
+                          </button>
+                        </div>
+                      )}
+                      <Ownership
+                        vehicle={v}
+                        record={g.ownership[v.id]}
+                        save={(next) =>
+                          mutate((d) => {
+                            record(d, v.id);
+                            if (
+                              JSON.stringify(d.ownership[v.id]) !==
+                              JSON.stringify(g.ownership[v.id])
+                            )
+                              throw Error(
+                                "Evidenca se je spremenila. Preverite vnos.",
+                              );
+                            d.ownership[v.id] = next;
+                          })
                         }
-                      />{" "}
-                      Obvestila v garaži ob znižanju ali doseženi ciljni ceni
-                    </label>
-                    <label>
-                      Najmanjše znižanje (€)
-                      <input
-                        type="number"
-                        min="0"
-                        max="10000000"
-                        step=".01"
-                        key={g.settings.priceThreshold}
-                        defaultValue={g.settings.priceThreshold || 0}
-                        onBlur={(e) => {
-                          if (e.target.validity.valid)
-                            void settings({
-                              priceThreshold: Number(e.target.value),
-                            });
-                        }}
                       />
-                    </label>
-                    <p>
-                      Podatke vnašate ročno. Razširitev ne bere strani avto.net
-                      in ne preverja cen v ozadju.
-                    </p>
-                  </section>
-                  <section className="panel stack">
-                    <h2>Varnostna kopija</h2>
-                    <p>
-                      Kopija vsebuje zasebne zapiske in stroške. Uvoz doda
-                      manjkajoče zapise in ohrani obstoječa vozila.
-                    </p>
-                    <button onClick={backup}>Izvozi JSON</button>
-                    <label>
-                      Uvozi JSON (do 12 MiB)
-                      <input
-                        type="file"
-                        accept=".json"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = "";
-                          if (!file) return;
-                          if (file.size > MAX_BACKUP_BYTES)
-                            throw Error("Kopija presega 12 MiB.");
-                          if (confirm("Dodam manjkajoče zapise iz kopije?")) {
-                            const next = await importBackup(await file.text());
-                            set(next);
-                            notify(
-                              "Uvoz končan. Vozila v garaži · " +
-                                next.vehicles.length,
-                            );
-                          }
-                        }}
-                      />
-                    </label>
-                    <button
-                      className="danger"
-                      onClick={async () => {
-                        if (
-                          prompt(
-                            "Za izbris vseh lokalnih podatkov vpišite IZBRIŠI. Pred tem izvozite kopijo.",
-                          ) === "IZBRIŠI"
-                        ) {
-                          set(await reset());
-                          notify("Garaža je prazna.");
+                    </>
+                  )}
+                </div>
+              ) : (
+                <section className="panel empty">
+                  <h2>Najprej dodajte vozilo</h2>
+                  {add}
+                </section>
+              ))}
+            {page === 8 && (
+              <section className="panel">
+                <div className="row">
+                  <h2>Neprebrano · {unread}</h2>
+                  <button
+                    disabled={!unread}
+                    onClick={() =>
+                      mutate((d) =>
+                        d.notifications.forEach((n) => (n.read = true)),
+                      )
+                    }
+                  >
+                    Označi kot prebrano
+                  </button>
+                  <button
+                    disabled={!g.notifications.length}
+                    onClick={() => {
+                      if (confirm("Izbrišem vsa obvestila?"))
+                        void mutate((d) => {
+                          d.notifications = [];
+                        });
+                    }}
+                  >
+                    Počisti
+                  </button>
+                </div>
+                {!g.notifications.length && (
+                  <p>
+                    Tu bodo prikazana znižanja in dosežene ciljne cene ob ročnem
+                    vnosu.
+                  </p>
+                )}
+                {g.notifications.map((n) => (
+                  <p key={n.id}>
+                    {!n.read && "● "}
+                    {new Date(n.createdAt).toLocaleDateString("sl-SI")} ·{" "}
+                    {n.message}
+                  </p>
+                ))}
+              </section>
+            )}
+            {page === 9 && (
+              <>
+                <section className="panel stack">
+                  <h2>Prikaz in zasebnost</h2>
+                  <div className="row">
+                    {themeSwitch}
+                    {theme === "dark" ? "Temna tema" : "Svetla tema"}
+                  </div>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={!!g.settings.trackViews}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        void mutate((d) => {
+                          d.settings.trackViews = checked;
+                          if (!checked)
+                            for (const x of d.vehicles) delete x.viewedAt;
+                        });
+                      }}
+                    />{" "}
+                    Beleži zadnje oglede znotraj garaže
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={g.settings.notificationsEnabled}
+                      onChange={(e) =>
+                        settings({ notificationsEnabled: e.target.checked })
+                      }
+                    />{" "}
+                    Obvestila v garaži ob znižanju ali doseženi ciljni ceni
+                  </label>
+                  <label>
+                    Najmanjše znižanje (€)
+                    <input
+                      type="number"
+                      min="0"
+                      max="10000000"
+                      step=".01"
+                      key={g.settings.priceThreshold}
+                      defaultValue={g.settings.priceThreshold || 0}
+                      onBlur={(e) => {
+                        if (e.target.validity.valid)
+                          void settings({
+                            priceThreshold: Number(e.target.value),
+                          });
+                      }}
+                    />
+                  </label>
+                  <p>
+                    Podatke vnašate ročno. Razširitev ne bere strani avto.net in
+                    ne preverja cen v ozadju.
+                  </p>
+                </section>
+                <section className="panel stack">
+                  <h2>Varnostna kopija</h2>
+                  <p>
+                    Kopija vsebuje zasebne zapiske in stroške. Uvoz doda
+                    manjkajoče zapise in ohrani obstoječa vozila.
+                  </p>
+                  <button onClick={backup}>Izvozi JSON</button>
+                  <label>
+                    Uvozi JSON (do 12 MiB)
+                    <input
+                      type="file"
+                      accept=".json"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        if (file.size > MAX_BACKUP_BYTES)
+                          throw Error("Kopija presega 12 MiB.");
+                        if (confirm("Dodam manjkajoče zapise iz kopije?")) {
+                          const next = await importBackup(await file.text());
+                          set(next);
+                          notify(
+                            "Uvoz končan. Vozila v garaži · " +
+                              next.vehicles.length,
+                          );
                         }
                       }}
-                    >
-                      Izbriši vse podatke
-                    </button>
-                  </section>
-                </>
-              )}
-            </Suspense>
-          </main>
-        </div>
-      )}
+                    />
+                  </label>
+                  <button
+                    className="danger"
+                    onClick={async () => {
+                      if (
+                        prompt(
+                          "Za izbris vseh lokalnih podatkov vpišite IZBRIŠI. Pred tem izvozite kopijo.",
+                        ) === "IZBRIŠI"
+                      ) {
+                        set(await reset());
+                        notify("Garaža je prazna.");
+                      }
+                    }}
+                  >
+                    Izbriši vse podatke
+                  </button>
+                </section>
+              </>
+            )}
+          </Suspense>
+        </main>
+      </div>
     </>
   );
 }

@@ -29,8 +29,17 @@ try {
       .reduce((n, x) => n + fs.statSync(path.join(dir, x)).size, 0),
   };
   const measure = async (route, selector) => {
-    await p.goto(url + route);
-    await p.waitForSelector(selector, { timeout: 60000 });
+    await p.goto(
+      route && fs.existsSync(path.join(dir, "workspace.html"))
+        ? url.replace("popup.html", "workspace.html#1")
+        : url + route,
+    );
+    await p.waitForSelector(
+      selector === "main button"
+        ? "main:not([aria-busy=true]) button"
+        : selector,
+      { timeout: 60000 },
+    );
     return p.evaluate(
       () =>
         new Promise((resolve) =>

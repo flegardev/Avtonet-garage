@@ -564,43 +564,9 @@ dialog .fields {
   z-index: 10;
   pointer-events: none;
 }
-.popup {
-  width: 380px;
-  max-height: 600px;
-}
-.compact,
 .side main {
   padding: 18px;
   gap: 14px;
-}
-.compact h2 {
-  font-size: 16px;
-}
-.compact p {
-  margin: 0;
-  font-size: 14px;
-}
-.compact .row {
-  gap: 7px;
-}
-.compact .row button {
-  flex-grow: 1;
-  padding: 8px;
-}
-.compact > .primary {
-  font-size: 16px;
-}
-.recent {
-  justify-content: space-between;
-  text-align: left;
-}
-.recent b {
-  white-space: nowrap;
-}
-.recent span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .side .shell {
   display: block;
