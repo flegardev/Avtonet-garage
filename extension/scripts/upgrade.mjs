@@ -1,11 +1,11 @@
-/** Run from extension with node scripts/upgrade.mjs PATH_TO_UNPACKED_1.2.0 [PATH_TO_2.0.0] */
+/** Run from extension with node scripts/upgrade.mjs PATH_TO_UNPACKED_1.X [PATH_TO_2.0.0] */
 import { chromium, expect } from "@playwright/test";
 import { basename, join, resolve, dirname } from "node:path";
 import { tmpdir } from "node:os";
-import { cpSync, mkdtempSync, renameSync, rmSync } from "node:fs";
+import { readFileSync, cpSync, mkdtempSync, renameSync, rmSync } from "node:fs";
 import assert from "node:assert/strict";
 
-if (!process.argv[2]) throw Error("Provide an unpacked 1.2.0 package.");
+if (!process.argv[2]) throw Error("Provide an unpacked 1.x package.");
 const sandbox = mkdtempSync(join(tmpdir(), "ag-upgrade-"));
 const location = join(sandbox, "extension");
 const profile = join(sandbox, "profile");
@@ -111,7 +111,11 @@ try {
     recursive: true,
     filter: (f) => basename(f) !== "_metadata",
   });
-  await session("1.2.0", async function seed(page) {
+  const version = JSON.parse(
+    readFileSync(join(location, "manifest.json"), "utf8"),
+  ).version;
+  assert.ok(["1.0.4", "1.1.0", "1.2.0"].includes(version));
+  await session(version, async function seed(page) {
     await page.evaluate((data) => chrome.storage.local.set(data), synthetic);
     await page.reload();
     await expect(
