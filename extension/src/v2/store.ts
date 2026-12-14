@@ -15,6 +15,7 @@ const id = z
   .string()
   .min(1)
   .max(256)
+  .refine((s) => s.trim().length > 0)
   .refine(validKey)
   .refine((s) => !/[\uD800-\uDFFF]/u.test(s));
 const text = z.string().max(100_000);
@@ -62,6 +63,7 @@ function checkAdditions(
 ) {
   const unchanged = (v: Vehicle) =>
     current.has(v.id) && current.get(v.id) === v.url;
+  if (vehicles.every(unchanged)) return;
   const seen = new Set(
     vehicles.filter(unchanged).map((v) => listingKey(v.url)),
   );
@@ -107,6 +109,16 @@ const notice = z.looseObject({
   newPrice: amount.nullish(),
 });
 const settings = z.looseObject({
+  templates: z
+    .array(
+      z.looseObject({
+        name: text.min(1),
+        make: text,
+        model: text,
+        specs: z.record(z.string(), text),
+      }),
+    )
+    .optional(),
   theme: text.optional(),
   trackViews: z.boolean().optional(),
   compare: z.array(id).max(4).optional(),
@@ -216,17 +228,59 @@ const defaults = [
   { id: "favourites", name: "Priljubljeni", color: "#f59e0b", locked: false },
 ];
 const garageSchema = z.object({
+  revision: z.string().optional(),
   vehicles: z.array(vehicleSchema).max(10_000),
   settings: settings.default({ notificationsEnabled: true }),
   folders: z.array(folder).default([]),
   notifications: z.array(notice).default([]),
   ownership: z.record(id, ownership).default({}),
 });
-export type Garage = z.infer<typeof garageSchema>;
+export type Garage = z.infer<typeof garageSchema> & {
+  importReport?: { added: number; skipped: number };
+};
 export type Vehicle = z.infer<typeof vehicleFields>;
 export type Folder = z.infer<typeof folder>;
 export type Expense = z.infer<typeof expense>;
 export type OwnershipRecord = z.infer<typeof ownership>;
+
+export type Launcher = {
+  theme: string;
+  count: number;
+  recent: { id: string; title: string; priceNum: number | null }[];
+  compareCount: number;
+  activity: string;
+};
+
+/** Derived cache. Do not copy notes, photos, links or seller data to the popup. */
+export function summary(g: Garage): Launcher {
+  const recent: Vehicle[] = [];
+  const compared = new Set(g.settings.compare);
+  let compareCount = 0;
+  for (const v of g.vehicles) {
+    if (compared.has(v.id)) compareCount++;
+    if (recent.length === 3 && v.savedAt <= recent[2].savedAt) continue;
+    recent.push(v);
+    recent.sort((a, b) => b.savedAt - a.savedAt);
+    if (recent.length > 3) recent.pop();
+  }
+  const unread = g.notifications.filter((n) => !n.read).length;
+  return {
+    count: g.vehicles.length,
+    theme: g.settings.theme === "light" ? "light" : "dark",
+    compareCount,
+    recent: recent.map(({ id, title, priceNum }) => ({
+      id,
+      title: title.slice(0, 160),
+      priceNum: priceNum ?? null,
+    })),
+    activity: unread
+      ? "Neprebrana obvestila · " + unread
+      : recent[0]?.savedAt
+        ? "Zadnji vnos · " +
+          new Date(recent[0].savedAt).toLocaleDateString("sl-SI")
+        : "Ni novih obvestil",
+  };
+}
 
 function unique(items: { id: string }[]) {
   const keys = new Set(items.map((item) => item.id));
@@ -245,7 +299,8 @@ function normalize(data: unknown): Garage {
     ...defaults.filter((f) => !folders.has(f.id)).map((f) => ({ ...f })),
   );
   for (const v of g.vehicles) {
-    if (!v.specs.mileage && v.mileage) v.specs.mileage = v.mileage;
+    if (!Object.hasOwn(v.specs, "mileage") && v.mileage)
+      v.specs.mileage = v.mileage;
     if (!v.sellerType && v.sellerInfo?.type) v.sellerType = v.sellerInfo.type;
     v.favorite ??= v.folderId === "favourites";
     v.availability ??=
@@ -257,6 +312,9 @@ function normalize(data: unknown): Garage {
     // A previous check could have failed. Never infer lastVerified from lastChecked.
     if (!v.priceHistory.length && v.priceNum != null && v.savedAt) {
       v.priceHistory.push({ price: v.priceNum, ts: v.savedAt });
+    }
+    if (v.priceHistory.some((p, i, h) => i > 0 && h[i - 1].ts > p.ts)) {
+      v.priceHistory.sort((a, b) => a.ts - b.ts);
     }
     const first = v.priceHistory[0];
     const last = v.priceHistory.at(-1);
@@ -273,6 +331,7 @@ const keys = [
   "ag_notifications",
   "ag_ownership",
   "ag_schema",
+  "ag_revision",
 ];
 async function readRaw(): Promise<Record<string, unknown>> {
   return chrome.storage.local.get(keys);
@@ -280,7 +339,17 @@ async function readRaw(): Promise<Record<string, unknown>> {
 function decode(raw: Record<string, unknown>): Garage {
   if (raw.ag_schema !== undefined && raw.ag_schema !== 1 && raw.ag_schema !== 2)
     throw invalid();
+  // Every revisioned batch must include all five original keys. Do not write
+  // default values over a partially restored or interrupted revision.
+  if (
+    "ag_revision" in raw &&
+    (raw.ag_schema !== 2 ||
+      typeof raw.ag_revision !== "string" ||
+      keys.some((key) => raw[key] === undefined))
+  )
+    throw invalid();
   return normalize({
+    revision: raw.ag_revision ?? "legacy",
     vehicles: Object.hasOwn(raw, "ag_vehicles") ? raw.ag_vehicles : [],
     folders: raw.ag_folders,
     settings: raw.ag_settings,
@@ -293,9 +362,12 @@ export async function load(): Promise<Garage> {
 }
 
 async function commit(g: Garage) {
+  g.revision = crypto.randomUUID();
   try {
     await chrome.storage.local.set({
       ag_schema: 2,
+      ag_revision: g.revision,
+      ag_launcher: summary(g),
       ag_vehicles: g.vehicles,
       ag_folders: g.folders,
       ag_settings: g.settings,
@@ -315,7 +387,11 @@ async function locked(write: () => Promise<Garage>): Promise<Garage> {
 
 function observe(g: Garage, v: Vehicle, previous: number | null | undefined) {
   const current = v.priceNum;
-  if (current == null || current === previous) return;
+  if (current === previous) return;
+  if (current == null) {
+    delete v.price;
+    return;
+  }
   const ts = Date.now();
   const last = v.priceHistory.at(-1);
   if (last?.price !== current) v.priceHistory.push({ price: current, ts });
@@ -330,7 +406,8 @@ function observe(g: Garage, v: Vehicle, previous: number | null | undefined) {
   const drop =
     previous != null &&
     current < previous &&
-    previous - current >= (g.settings.priceThreshold ?? 0);
+    Math.round(previous * 100) - Math.round(current * 100) >=
+      Math.round((g.settings.priceThreshold ?? 0) * 100);
   if (!target && !drop) return;
   g.notifications.unshift({
     id: crypto.randomUUID(),
@@ -354,22 +431,40 @@ export function update(mutator: (draft: Garage) => void): Promise<Garage> {
     const draft = await load();
     const prices = new Map(draft.vehicles.map((v) => [v.id, v.priceNum]));
     const urls = new Map(draft.vehicles.map((v) => [v.id, v.url]));
-    mutator(draft);
+    const mileages = new Map(
+      draft.vehicles.map((v) => [v.id, v.specs.mileage]),
+    );
+    await mutator(draft);
     checkAdditions(urls, draft.vehicles);
-    for (const v of draft.vehicles) observe(draft, v, prices.get(v.id));
+    for (const v of draft.vehicles) {
+      if (mileages.has(v.id) && v.specs.mileage !== mileages.get(v.id)) {
+        if (v.specs.mileage) v.mileage = v.specs.mileage;
+        else delete v.mileage;
+      }
+      observe(draft, v, prices.get(v.id));
+    }
     return commit(normalize(draft));
   });
 }
 
-export function reset() {
-  return locked(() => commit(normalize({ vehicles: [] })));
+export function reset(expectedRevision?: string) {
+  return locked(async () => {
+    const current = await load();
+    if (expectedRevision !== undefined && current.revision !== expectedRevision)
+      throw new Error(
+        "Garaža se je medtem spremenila. Pred izbrisom znova preverite podatke.",
+      );
+    return commit(normalize({ vehicles: [] }));
+  });
 }
 
 export async function exportBackup() {
   const raw = await readRaw();
   try {
+    const garage = decode(raw);
+    delete garage.revision;
     return JSON.stringify({
-      ...decode(raw),
+      ...garage,
       version: 2,
       exportedAt: new Date().toISOString(),
     });
@@ -393,6 +488,44 @@ function inspect(value: unknown, depth = 0) {
   }
 }
 
+// Backups contain JPEG thumbnails made by the editor. Bound decoded pixels
+// before any browser image decoding. This only inspects the marker structure.
+function checkThumbnail(photo: string) {
+  let bytes: string;
+  try {
+    bytes = atob(photo.slice("data:image/jpeg;base64,".length));
+  } catch {
+    throw invalid();
+  }
+  const word = (i: number) =>
+    bytes.charCodeAt(i) * 256 + bytes.charCodeAt(i + 1);
+  if (word(0) !== 0xffd8 || word(bytes.length - 2) !== 0xffd9) throw invalid();
+  let frame = false;
+  for (let offset = 2; offset + 4 < bytes.length;) {
+    if (bytes.charCodeAt(offset) !== 0xff) throw invalid();
+    const marker = bytes.charCodeAt(offset + 1);
+    const size = word(offset + 2);
+    if (size < 2 || offset + 2 + size > bytes.length - 2) throw invalid();
+    if (marker === 0xc0 || marker === 0xc2) {
+      const height = word(offset + 5),
+        width = word(offset + 7);
+      if (
+        frame ||
+        size < 11 ||
+        !height ||
+        !width ||
+        height > 4096 ||
+        width > 4096
+      )
+        throw invalid();
+      frame = true;
+    }
+    if (marker === 0xda && frame && size >= 8) return;
+    offset += 2 + size;
+  }
+  throw invalid();
+}
+
 export async function importBackup(input: string): Promise<Garage> {
   if (
     input.length > MAX_BACKUP_BYTES ||
@@ -405,7 +538,6 @@ export async function importBackup(input: string): Promise<Garage> {
   } catch {
     throw invalid();
   }
-  inspect(data);
   if (
     !isObject(data) ||
     (data.version !== 1 && data.version !== 2) ||
@@ -413,20 +545,48 @@ export async function importBackup(input: string): Promise<Garage> {
     data.vehicles.length > 10_000
   )
     throw invalid();
+  inspect(data);
   const incoming = normalize(data);
+  for (const v of incoming.vehicles) if (v.photo) checkThumbnail(v.photo);
+  return merge(
+    incoming,
+    data.settings !== undefined,
+    data.folders !== undefined,
+  );
+}
+
+export function mergeVehicles(vehicles: Vehicle[]): Promise<Garage> {
+  return merge(normalize({ vehicles }), false, false);
+}
+
+function merge(
+  incoming: Garage,
+  restoreSettings: boolean,
+  restoreFolders: boolean,
+): Promise<Garage> {
   return locked(async () => {
     const g = await load();
     const ids = unique(g.vehicles);
     const folders = unique(g.folders);
     const notifications = unique(g.notifications);
+    const emptySettings =
+      JSON.stringify(g.settings) === JSON.stringify(settings.parse({}));
+    let restored = false;
     if (
       !ids.size &&
       !notifications.size &&
       !Object.keys(g.ownership).length &&
-      folders.size === 2
+      folders.size === 2 &&
+      JSON.stringify(g.folders) === JSON.stringify(defaults)
     ) {
-      g.settings = incoming.settings;
-      g.folders = incoming.folders;
+      if (restoreSettings && emptySettings) {
+        g.settings = incoming.settings;
+        restored = true;
+      }
+      if (restoreFolders) {
+        g.folders = incoming.folders;
+        restored = true;
+      }
     } else {
       g.folders.push(...incoming.folders.filter((f) => !folders.has(f.id)));
     }
@@ -436,7 +596,19 @@ export async function importBackup(input: string): Promise<Garage> {
     g.notifications.push(
       ...incoming.notifications.filter((n) => !notifications.has(n.id)),
     );
+    const newOwnership = Object.keys(incoming.ownership).some(
+      (key) => !Object.hasOwn(g.ownership, key),
+    );
     g.ownership = { ...incoming.ownership, ...g.ownership };
-    return commit(normalize(g));
+    const added = g.vehicles.length - ids.size;
+    const changed =
+      added ||
+      restored ||
+      newOwnership ||
+      folders.size !== g.folders.length ||
+      notifications.size !== g.notifications.length;
+    const result = changed ? await commit(normalize(g)) : g;
+    result.importReport = { added, skipped: incoming.vehicles.length - added };
+    return result;
   });
 }

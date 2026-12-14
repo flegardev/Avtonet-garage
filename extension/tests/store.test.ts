@@ -84,7 +84,7 @@ describe("legacy records and recovery", () => {
     expect(first.vehicles[0]?.lastVerified).toBeUndefined();
     await update(() => {});
     expect(raw.ag_schema).toBe(2);
-    expect(await load()).toEqual(first);
+    expect(await load()).toEqual({ ...first, revision: raw.ag_revision });
   });
   it("preserves all five domains, including settings, through reset and a repeated restore", async () => {
     const initial = await importBackup(JSON.stringify(versionOne));
@@ -99,8 +99,12 @@ describe("legacy records and recovery", () => {
     const copy = await exportBackup();
     expect(JSON.parse(copy).version).toBe(2);
     expect((await reset()).vehicles).toEqual([]);
-    expect(await importBackup(copy)).toEqual(initial);
-    expect(await importBackup(copy)).toEqual(initial);
+    const restored = await importBackup(copy);
+    expect(restored).toEqual({ ...initial, revision: restored.revision });
+    expect(await importBackup(copy)).toEqual({
+      ...restored,
+      importReport: { added: 0, skipped: 1 },
+    });
   });
   it("keeps local edits and merges missing cars only", async () => {
     await importBackup(JSON.stringify(versionOne));
@@ -266,4 +270,176 @@ describe("untrusted JSON", () => {
     ).rejects.toThrow(/12 MiB/);
     expect(set).not.toHaveBeenCalled();
   });
+});
+
+describe("revisioned storage", () => {
+  it("writes a bounded launcher and revision in the same commit without notes or contact data", async () => {
+    raw.ag_vehicles = [1, 4, 3, 2, 5].map((i) => ({
+      ...car,
+      id: "car" + i,
+      title: "Test " + i,
+      url: undefined,
+      savedAt: i,
+      priceNum: i === 5 ? null : 0,
+    }));
+    const g = await update((d) => {
+      d.settings.theme = "light";
+      d.settings.compare = ["car5", "missing"];
+    });
+    expect(set).toHaveBeenCalledTimes(1);
+    expect(raw.ag_revision).toEqual(g.revision);
+    expect(raw.ag_launcher).toMatchObject({
+      count: 5,
+      theme: "light",
+      compareCount: 1,
+      recent: [
+        { id: "car5", title: "Test 5", priceNum: null },
+        { id: "car4", priceNum: 0 },
+        { id: "car3", priceNum: 0 },
+      ],
+    });
+    const text = JSON.stringify(raw.ag_launcher);
+    for (const secret of [car.buyerNotes, car.sellerInfo.name, car.images[0]!])
+      expect(text).not.toContain(secret);
+    const copy = JSON.parse(await exportBackup());
+    expect(copy).not.toHaveProperty("revision");
+    expect(copy).not.toHaveProperty("ag_launcher");
+    await reset(g.revision);
+    expect(raw.ag_launcher).toMatchObject({
+      count: 0,
+      compareCount: 0,
+      recent: [],
+    });
+  });
+  it("leaves revision and launcher unchanged on interrupted migration or failed writes", async () => {
+    raw.ag_vehicles = [car];
+    const before = structuredClone(raw);
+    set.mockRejectedValueOnce(new Error("quota"));
+    await expect(update(() => {})).rejects.toThrow();
+    expect(raw).toEqual(before);
+    await update(() => {});
+    const after = structuredClone(raw);
+    set.mockRejectedValueOnce(new Error("quota"));
+    await expect(
+      update((g) => {
+        g.vehicles = [];
+      }),
+    ).rejects.toThrow();
+    expect(raw).toEqual(after);
+    delete raw.ag_launcher;
+    expect((await load()).vehicles).toHaveLength(1);
+    await update(() => {});
+    expect(raw.ag_launcher).toMatchObject({ count: 1 });
+  });
+  it("blocks partial revisioned storage and preserves surviving data for offline repair", async () => {
+    await importBackup(JSON.stringify(versionOne));
+    delete raw.ag_ownership;
+    await expect(load()).rejects.toThrow();
+    await expect(reset()).rejects.toThrow();
+    expect(JSON.parse(await exportBackup())).toEqual({ recovery: true, raw });
+    expect(set).toHaveBeenCalledTimes(1);
+  });
+  it("blocks stale reset after another context commits", async () => {
+    const initial = await load();
+    await update((g) => {
+      g.vehicles.push(vehicleSchema.parse(car));
+    });
+    await expect(reset(initial.revision)).rejects.toThrow(/spremenila/);
+    expect((await load()).vehicles).toHaveLength(1);
+  });
+  it("preserves templates and settings in a partial restore", async () => {
+    const templates = [
+      {
+        name: "Vzorec",
+        make: "Škoda",
+        model: "Octavia",
+        specs: { year: "2020" },
+      },
+    ];
+    await update((g) => {
+      g.settings.templates = templates;
+    });
+    const result = await importBackup(
+      JSON.stringify({ version: 2, vehicles: [car] }),
+    );
+    expect(result.settings.templates).toEqual(templates);
+    const backup = await exportBackup();
+    await reset();
+    expect((await importBackup(backup)).settings.templates).toEqual(templates);
+  });
+  it("keeps historical events but never revives cleared mileage or current price", async () => {
+    raw.ag_vehicles = [{ ...car, mileage: "85.000 km", price: "9.990 €" }];
+    await update((g) => {
+      g.vehicles[0]!.specs.mileage = "";
+      g.vehicles[0]!.priceNum = null;
+    });
+    const v = (await load()).vehicles[0]!;
+    expect(v.mileage).toBeUndefined();
+    expect(v.specs.mileage).toBe("");
+    expect(v.price).toBeUndefined();
+    expect(v.priceNum).toBeNull();
+    expect(v.priceHistory).toEqual([{ price: 9990, ts: 100 }]);
+  });
+  it("uses integer cents for threshold alerts and sorts historical observations", async () => {
+    raw.ag_vehicles = [
+      {
+        ...car,
+        priceNum: 1.15,
+        priceHistory: [
+          { price: 1.15, ts: 200 },
+          { price: 1.17, ts: 100 },
+        ],
+      },
+    ];
+    const next = await update((d) => {
+      d.settings.priceThreshold = 0.01;
+      d.vehicles[0]!.priceNum = 1.14;
+    });
+    expect(next.notifications).toHaveLength(1);
+    expect(next.vehicles[0]!.priceHistory.map((p) => p.price)).toEqual([
+      1.17, 1.15, 1.14,
+    ]);
+  });
+  it("rejects forged JPEG thumbnails and nested prototype keys", async () => {
+    for (const photo of [
+      "data:image/jpeg;base64,/9j/AAAA",
+      "data:image/jpeg;base64,/9j/2Q==",
+    ]) {
+      await expect(
+        importBackup(
+          JSON.stringify({ version: 2, vehicles: [{ ...car, photo }] }),
+        ),
+      ).rejects.toThrow();
+    }
+    await expect(
+      importBackup(
+        '{"version":2,"vehicles":[],"settings":{"templates":[{"specs":{"__proto__":{}}}]}}',
+      ),
+    ).rejects.toThrow();
+    expect(set).not.toHaveBeenCalled();
+  });
+  it("merges ten thousand synthetic rows and rejects one more without truncating records", async () => {
+    const vehicles = Array.from({ length: 10_000 }, (_, i) => ({
+      id: "v" + i,
+      title: "Test " + i,
+      savedAt: i,
+    }));
+    const g = await importBackup(JSON.stringify({ version: 2, vehicles }));
+    expect(g.vehicles).toHaveLength(10_000);
+    expect(raw.ag_launcher).toMatchObject({ count: 10_000 });
+    expect(JSON.parse(await exportBackup()).vehicles).toHaveLength(10_000);
+    vehicles.push({ id: "extra", title: "Test", savedAt: 1 });
+    await expect(
+      importBackup(JSON.stringify({ version: 2, vehicles })),
+    ).rejects.toThrow();
+    expect(set).toHaveBeenCalledTimes(1);
+  }, 20000);
+});
+it("restores a synthetic 2×2 JPEG produced by Chromium canvas", async () => {
+  const photo =
+    "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAcFBQYFBAcGBgYIBwcICxILCwoKCxYPEA0SGhYbGhkWGRgcICgiHB4mHhgZIzAkJiorLS4tGyIyNTEsNSgsLSz/2wBDAQcICAsJCxULCxUsHRkdLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCz/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAj/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AJtAB//Z";
+  const restored = await importBackup(
+    JSON.stringify({ version: 2, vehicles: [{ ...car, photo }] }),
+  );
+  expect(restored.vehicles[0]?.photo).toEqual(photo);
 });
