@@ -443,3 +443,26 @@ it("restores a synthetic 2×2 JPEG produced by Chromium canvas", async () => {
   );
   expect(restored.vehicles[0]?.photo).toEqual(photo);
 });
+
+it("validates the storage event and skips a second full collection transfer", async () => {
+  raw = { ag_vehicles: [car] };
+  const read = vi.spyOn(chrome.storage.local, "get");
+  const garage = await load({ vehicles: raw.ag_vehicles, revision: undefined });
+  expect(garage.vehicles[0].title).toBe(car.title);
+  expect(read.mock.calls[0][0]).not.toContain("ag_vehicles");
+  await expect(
+    load({ vehicles: [{ id: "bad" }], revision: undefined }),
+  ).rejects.toThrow();
+});
+it("refetches the whole collection if a later commit overtook a change event", async () => {
+  raw = { ag_vehicles: [car] };
+  const earlier = await update(() => {});
+  await update((d) => {
+    d.vehicles[0].title = "Drugo okno";
+  });
+  const latest = await load({
+    vehicles: earlier.vehicles,
+    revision: earlier.revision,
+  });
+  expect(latest.vehicles[0].title).toBe("Drugo okno");
+});

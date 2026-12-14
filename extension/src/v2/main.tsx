@@ -34,6 +34,7 @@ import {
   reset,
   MAX_BACKUP_BYTES,
   type Garage,
+  type VehicleChange,
   type Vehicle,
 } from "./store";
 import { Shortlist, record, eur, type Actions } from "./Garage";
@@ -146,10 +147,10 @@ function App() {
   const ownershipAtOpen = useRef<string | undefined>(undefined);
   const written = useRef<string | undefined>(undefined);
   useEffect(() => {
-    const refresh = async () => {
+    const refresh = async (change?: VehicleChange) => {
       const t = ++rev.current;
       try {
-        const next = await load();
+        const next = await load(change);
         if (t === rev.current) {
           set(next);
           fail(false);
@@ -188,19 +189,12 @@ function App() {
     };
     window.addEventListener("unhandledrejection", problem);
     window.addEventListener("hashchange", hash);
-    // Coalesce large cross-window writes. The initiating view already receives the
-    // validated result from update, so don't read and parse its own commit twice.
-    let pending: ReturnType<typeof setTimeout>;
+    // A local write already returned validated state. In another context use the
+    // event payload instead of transferring the same vehicle array twice.
     const changed = (changes: Record<string, chrome.storage.StorageChange>) => {
-      clearTimeout(pending);
       const revision = changes.ag_revision?.newValue;
-      const records = changes.ag_vehicles?.newValue;
-      pending = setTimeout(
-        () => {
-          if (!revision || revision !== written.current) void refresh();
-        },
-        Array.isArray(records) && records.length > 500 ? 120 : 0,
-      );
+      if (revision && revision === written.current) return;
+      void refresh({ vehicles: changes.ag_vehicles?.newValue, revision });
     };
     chrome.storage.local.onChanged.addListener(changed);
     if (location.hash === "#1/new") {
@@ -213,7 +207,6 @@ function App() {
       window.removeEventListener("keydown", shortcut);
       window.removeEventListener("hashchange", hash);
       window.removeEventListener("unhandledrejection", problem);
-      clearTimeout(pending);
       chrome.storage.local.onChanged.removeListener(changed);
     };
   }, []);

@@ -357,7 +357,17 @@ function decode(raw: Record<string, unknown>): Garage {
     ownership: raw.ag_ownership,
   });
 }
-export async function load(): Promise<Garage> {
+// onChanged already carries the collection. Only use that copy for display,
+// and only if the other domains still belong to the same storage revision.
+export type VehicleChange = { vehicles: unknown; revision: unknown };
+export async function load(change?: VehicleChange): Promise<Garage> {
+  if (change && Array.isArray(change.vehicles)) {
+    const metadata = await chrome.storage.local.get(
+      keys.filter((k) => k !== "ag_vehicles"),
+    );
+    if (metadata.ag_revision === change.revision)
+      return decode({ ...metadata, ag_vehicles: change.vehicles });
+  }
   return decode(await readRaw());
 }
 
