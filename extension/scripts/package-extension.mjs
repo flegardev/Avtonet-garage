@@ -1,33 +1,45 @@
 #!/usr/bin/env node
-// Cross-platform packager for AvtoNetGaraža. Zips the webpack `dist/` output
+// Cross-platform packager for AvtoNetGaraža. Zips the Vite `dist/` output
 // into a Chrome Web Store ZIP using only Node built-ins (zlib). Forward-slash
 // entry names (Chrome requirement) — unlike PowerShell Compress-Archive, which
 // emits backslash entries on Windows. Replaces package-extension.ps1.
 //
 // Usage: npm run build && node scripts/package-extension.mjs
 
-import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { createHash } from 'node:crypto';
-import { deflateRawSync } from 'node:zlib';
-import { dirname, join, resolve, relative, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import {
+  readFileSync,
+  writeFileSync,
+  readdirSync,
+  lstatSync,
+  existsSync,
+} from "node:fs";
+import { createHash } from "node:crypto";
+import { deflateRawSync } from "node:zlib";
+import { dirname, join, resolve, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const DIST = join(ROOT, 'dist');
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const DIST = join(ROOT, "dist");
 
 if (!existsSync(DIST)) {
-  console.error(`Build output not found at '${DIST}'. Run "npm run build" first.`);
+  console.error(
+    `Build output not found at '${DIST}'. Run "npm run build" first.`,
+  );
   process.exit(1);
 }
 
-const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+const { version } = JSON.parse(
+  readFileSync(join(ROOT, "package.json"), "utf8"),
+);
 const out = join(DIST, `avtonet-garaza-${version}.zip`);
 
 function walk(dir) {
   const files = [];
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
-    if (statSync(full).isDirectory()) files.push(...walk(full));
+    if (lstatSync(full).isSymbolicLink())
+      throw new Error("Unexpected symlink in dist");
+    if (lstatSync(full).isDirectory()) files.push(...walk(full));
     else files.push(full);
   }
   return files;
@@ -44,7 +56,8 @@ const CRC_TABLE = (() => {
 })();
 function crc32(buf) {
   let c = 0xffffffff;
-  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  for (let i = 0; i < buf.length; i++)
+    c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 
@@ -53,7 +66,7 @@ function buildZip(entries) {
   const central = [];
   let offset = 0;
   for (const { name, data } of entries) {
-    const nameBuf = Buffer.from(name, 'utf8');
+    const nameBuf = Buffer.from(name, "utf8");
     const crc = crc32(data);
     const deflated = deflateRawSync(data, { level: 9 });
     const store = deflated.length >= data.length;
@@ -106,15 +119,19 @@ function buildZip(entries) {
   return Buffer.concat([localBuf, centralBuf, eocd]);
 }
 
-const entries = walk(DIST).filter(full => !full.endsWith('.zip'))
+const entries = walk(DIST)
+  .filter((full) => !full.endsWith(".zip") && !full.endsWith(".zip.sha256"))
   .map((full) => ({
-    name: relative(DIST, full).split(sep).join('/'),
+    name: relative(DIST, full).split(sep).join("/"),
     data: readFileSync(full),
   }))
-  .sort((a, b) => a.name.localeCompare(b.name));
+  .sort((a, b) => Buffer.compare(Buffer.from(a.name), Buffer.from(b.name)));
 
 const zip = buildZip(entries);
 writeFileSync(out, zip);
-const sha = createHash('sha256').update(zip).digest('hex');
-console.log(`Packaged extension: ${out} (${zip.length} bytes, ${entries.length} files)`);
+const sha = createHash("sha256").update(zip).digest("hex");
+writeFileSync(out + ".sha256", sha + "  " + relative(DIST, out) + "\n");
+console.log(
+  `Packaged extension: ${out} (${zip.length} bytes, ${entries.length} files)`,
+);
 console.log(`SHA256 ${sha}`);
