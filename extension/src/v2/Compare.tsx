@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { CarFront, Printer } from "lucide-react";
-import { analyze } from "./intel";
-import { estimate, gaps, money, weightedRows } from "./cost";
+import { analyze, stats } from "./intel";
+import { estimate, gaps, money, weightedRows, sumMoney } from "./cost";
 import type { Vehicle } from "./store";
 import "./tools.css";
 
@@ -24,7 +24,9 @@ export function comparison(vehicles: Vehicle[]) {
       ["unknown", "Neznano"],
       ["expired", "Potekel"],
     ]).get(v.availability ?? "");
-    const expenses = v.inspection?.reduce((sum, item) => sum + item.repair, 0);
+    const expenses = v.inspection?.length
+      ? sumMoney(v.inspection.map((item) => item.repair))
+      : undefined;
     const claims = a.claims.map((c) => c.snippet);
     return {
       "Cena in stroški": {
@@ -33,14 +35,20 @@ export function comparison(vehicles: Vehicle[]) {
         "Cena s financiranjem": money(v.financePrice),
         Pogoji: v.priceConditions,
         "Moja ciljna cena": money(v.targetPrice),
-        "Moja ocena · cena nakupa": money(v.costs?.price),
+        "Moja ocena · cena nakupa": money(costs ? v.costs?.price : null),
+        "Tekoči stroški na leto": money(costs?.annual),
+        "Denarni izdatki · 5 let": money(costs?.five.cash),
+        "Padec vrednosti na leto":
+          costs && v.costs
+            ? v.costs.loss.toLocaleString("sl-SI") + " %"
+            : undefined,
         "Moja ocena · 3 leta": money(costs?.three.total),
         "Moja ocena · mesečno": money(costs?.monthly),
         "Moja ocena · 5 let": money(costs?.five.total),
         "Moja ocena · na km": money(costs?.perKm, 3),
         "Moja ocena · km/leto": costs && v.costs?.km?.toLocaleString("sl-SI"),
-        "Zgodovina cen": v.priceHistory
-          .map(
+        "Zgodovina cen": stats(v)
+          .history.map(
             (p) =>
               new Date(p.ts).toLocaleDateString("sl-SI") +
               " · " +
@@ -127,6 +135,11 @@ export default function Compare({ vehicles }: { vehicles: Vehicle[] }) {
   const data: Record<string, Record<string, string | undefined>>[] =
     comparison(vehicles);
   const groups = Object.keys(data[0]);
+  const scenarios = vehicles.flatMap((v) => (v.costs ? [v.costs] : []));
+  const mixedDistance = new Set(scenarios.map((s) => s.km)).size > 1;
+  const absentRunning = data.some(
+    (v) => v["Cena in stroški"]["Tekoči stroški na leto"] === money(0),
+  );
   const rows = weightedRows(
     groups.flatMap((g) =>
       Object.keys(data[0][g]).map((label) => {
@@ -149,6 +162,17 @@ export default function Compare({ vehicles }: { vehicles: Vehicle[] }) {
   );
   return (
     <section className="ag-tools ag-compare">
+      {mixedDistance && (
+        <p className="ag-caution">
+          Ocene temeljijo na različnih letnih razdaljah. Pred primerjavo
+          uskladite kilometre.
+        </p>
+      )}
+      {absentRunning && (
+        <p className="ag-caution">
+          Vsaj en izračun ne vključuje tekočih stroškov. Preverite predpostavke.
+        </p>
+      )}
       <div className="panel ag-no-print">
         <div className="row">
           <label>

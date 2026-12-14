@@ -74,3 +74,25 @@ it("supports selection, sample statistics and Slovenian amount validation", () =
   act(() => field.form!.requestSubmit());
   expect(patch).toHaveBeenCalledWith({ priceNum: 1500.5 });
 });
+it("discloses missing evidence, calculation basis and personal notes separately", () => {
+  act(() =>
+    root.render(<Advisor v={v} vehicles={vehicles} patch={() => {}} />),
+  );
+  expect(document.body.textContent).toContain("Dokazil še niste zabeležili");
+  expect(document.body.textContent).toContain("Za kaj šteje vsaka točka?");
+  expect(document.body.textContent).toContain(
+    "Zasebna dokazila na odstotek ne vplivajo",
+  );
+});
+it("does not describe conflicting history as current", () => {
+  act(() =>
+    root.render(
+      <Prices
+        v={{ ...v, priceNum: 50 }}
+        vehicles={vehicles}
+        patch={() => {}}
+      />,
+    ),
+  );
+  expect(document.body.textContent).toContain("se ne ujema");
+});

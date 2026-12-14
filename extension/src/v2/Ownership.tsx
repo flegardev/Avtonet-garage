@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Download, Trash2 } from "lucide-react";
 import type { OwnershipRecord, Vehicle } from "./store";
-import { localDate, money, sumByMonth } from "./cost";
+import { localDate, money, sumByMonth, sumMoney, cents } from "./cost";
 import { Bars, Metrics, useFeedback } from "./toolkit";
 
 type Props = {
@@ -38,7 +38,7 @@ export default function Ownership({
   const sorted = expenses
     .map((expense, i) => ({ expense, i }))
     .sort((a, b) => b.expense.date.localeCompare(a.expense.date) || b.i - a.i);
-  const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const total = sumMoney(expenses.map((e) => e.amount));
   const today = localDate();
   const months = sumByMonth(expenses);
   const years = Array.from(
@@ -49,6 +49,13 @@ export default function Ownership({
   const year = years.includes(selected) ? selected : years[0];
   const yearMonths = months.filter(([key]) => key.startsWith(year));
   const odometer = sorted.find(({ expense: e }) => e.km != null)?.expense.km;
+  const readingsByDate = sorted.filter(({ expense }) => expense.km != null);
+  const decrease = readingsByDate.find(({ expense }, index) => {
+    const previous = readingsByDate[index + 1]?.expense;
+    return (
+      previous && expense.date !== previous.date && expense.km! < previous.km!
+    );
+  });
   const quantity = category === "Gorivo" || category === "Polnjenje";
   const readings = category === "Števec";
   const appointments = [
@@ -90,16 +97,19 @@ export default function Ownership({
               "Ta mesec",
               money(months.find(([m]) => m === today.slice(0, 7))?.[1] ?? 0),
             ],
-            [
-              "Leto " + year,
-              money(yearMonths.reduce((sum, [, n]) => sum + n, 0)),
-            ],
+            ["Leto " + year, money(sumMoney(yearMonths.map(([, n]) => n)))],
             [
               "Zadnji vnos števca",
               odometer != null ? odometer.toLocaleString("sl-SI") + " km" : "—",
             ],
           ]}
         />
+        {decrease && (
+          <p className="ag-caution">
+            Odčitek z dne {dateLabel(decrease.expense.date)} je nižji od
+            starejšega. Preverite datume in vnose.
+          </p>
+        )}
         {months.length > 0 && (
           <>
             <label>
@@ -228,7 +238,7 @@ export default function Ownership({
             category,
             date: String(data.get("date")),
             note: String(data.get("note")).trim(),
-            amount: Math.round(Number(data.get("amount")) * 100) / 100,
+            amount: cents(Number(data.get("amount"))) / 100,
             ...(data.get("km") ? { km: Number(data.get("km")) } : {}),
             ...(data.get("quantity")
               ? { quantity: Number(data.get("quantity")) }

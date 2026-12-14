@@ -9,6 +9,7 @@ import {
 import { estimate, groups, money, scenario, type Assumptions } from "./cost";
 
 export default function Costs({ vehicle, save: write }: VehicleTool) {
+  const [budget, setBudget] = useState("");
   const save = useDraftSave({ vehicle, save: write });
   const [inputs, setInputs] = useState<Record<string, number | string>>(
     () =>
@@ -61,7 +62,13 @@ export default function Costs({ vehicle, save: write }: VehicleTool) {
                     required
                     min={key === "price" ? 0.01 : 0}
                     max={max ?? 10000000}
-                    step={["months", "km"].includes(key) ? 1 : "any"}
+                    step={
+                      ["months", "km"].includes(key)
+                        ? 1
+                        : ["price", "down"].includes(key)
+                          ? 0.01
+                          : "any"
+                    }
                     value={inputs[key] ?? ""}
                     onChange={(e) =>
                       setInputs({ ...inputs, [key]: e.target.value })
@@ -77,9 +84,15 @@ export default function Costs({ vehicle, save: write }: VehicleTool) {
         <h3>Ocena lastništva</h3>
         {result ? (
           <>
+            {!result.annual && (
+              <p className="ag-caution">
+                Vsi tekoči stroški so nastavljeni na nič. Ocena je nepopolna,
+                dokler ne vnesete svojih stroškov.
+              </p>
+            )}
             <Metrics
               items={[
-                ["Na mesec · 5 let", money(result.monthly)],
+                ["Ekonomski strošek na mesec · 5 let", money(result.monthly)],
                 ["Na km · 5 let", money(result.perKm, 3)],
                 ["Skupaj v 3 letih", money(result.three.total)],
                 ["Skupaj v 5 letih", money(result.five.total)],
@@ -100,24 +113,87 @@ export default function Costs({ vehicle, save: write }: VehicleTool) {
               <p>Vnesite porabo in letne izdatke za razčlenitev.</p>
             )}
             <h4>Denarni tok</h4>
+            <label>
+              Mesečni proračun (€) · samo za ta prikaz
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={budget}
+                onChange={(event) => setBudget(event.target.value)}
+              />
+            </label>
+            {budget !== "" &&
+              Number(budget) >= 0 &&
+              Number.isFinite(Number(budget)) && (
+                <p role="status">
+                  {Number(budget) >= result.payment + result.annual / 12
+                    ? "Preostanek"
+                    : "Presežek nad proračunom"}{" "}
+                  ·{" "}
+                  {money(
+                    Math.abs(
+                      Number(budget) - result.payment - result.annual / 12,
+                    ),
+                  )}{" "}
+                  na mesec {result.principal > 0 ? "med odplačevanjem" : ""}.
+                  Upoštevani so le vneseni tekoči stroški in obroki. Začetni
+                  izdatek je ločen.
+                </p>
+              )}
             <p>
               Ob nakupu {money(result.upfront)}.{" "}
-              {a.months > 0 && (
+              {result.principal > 0 && (
                 <>
                   Nato {a.months} × {money(result.payment)} in tekoči stroški,
                   skupaj povprečno {money(result.payment + result.annual / 12)}{" "}
                   na mesec med odplačevanjem. Skupne obresti za celotno dobo
-                  znašajo{" "}
-                  {money(
-                    Math.max(
-                      0,
-                      result.payment * a.months + result.upfront - a.price,
-                    ),
-                  )}
-                  .
+                  znašajo {money(result.totalInterest)}.
                 </>
               )}
             </p>
+            <details>
+              <summary>Primerjava obdobij</summary>
+              <p>
+                Denarni izdatki vključujejo polog ali kupnino, obroke in tekoče
+                stroške. Ekonomski strošek namesto kupnine in glavnice upošteva
+                izgubo vrednosti ter obresti.
+              </p>
+              <div className="ag-horizon">
+                <table>
+                  <caption>Predvideni zneski</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Postavka</th>
+                      <th scope="col">3 leta</th>
+                      <th scope="col">5 let</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(
+                      [
+                        ["running", "Tekoči stroški"],
+                        ["interest", "Obresti"],
+                        ["loss", "Izguba vrednosti"],
+                        ["total", "Ekonomski strošek"],
+                        ["cash", "Denarni izdatki"],
+                        ["remaining", "Preostanek glavnice"],
+                      ] as const
+                    ).map(([field, label]) => (
+                      <tr key={field}>
+                        <th scope="row">{label}</th>
+                        <td>{money(result.three[field])}</td>
+                        <td>{money(result.five[field])}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                Izračun uporablja nezaokrožene obroke. Prikazani zneski so
+                zaokroženi na cente.
+              </p>
+            </details>
             <details>
               <summary>Kako računamo?</summary>
               <p>

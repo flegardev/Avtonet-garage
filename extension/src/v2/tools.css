@@ -300,3 +300,32 @@
     height: 65px;
   }
 }
+.ag-tools .ag-caution {
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: 12px;
+}
+.ag-horizon {
+  overflow: auto;
+}
+.ag-horizon table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+}
+.ag-horizon caption {
+  text-align: start;
+  color: var(--muted);
+}
+.ag-horizon :is(td, th) {
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+.ag-horizon th:first-child {
+  text-align: left;
+}
+.ag-horizon tbody tr:nth-child(4) {
+  background: var(--soft);
+  font-weight: bold;
+}

@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { Copy, Plus, Trash2 } from "lucide-react";
-import { analyze } from "./intel";
-import { money } from "./cost";
+import { analyze, stats } from "./intel";
+import { money, sumMoney, cents } from "./cost";
 import {
   Metrics,
   useFeedback,
@@ -37,6 +37,10 @@ const results = ["Brez pripomb", "Preveriti", "Težava", "Ni relevantno"];
 
 export default function Inspection({ vehicle: v, save: write }: VehicleTool) {
   const save = useDraftSave({ vehicle: v, save: write });
+  const history = useMemo(
+    () => stats({ priceHistory: v.priceHistory }).history,
+    [v.priceHistory],
+  );
   const [items, setItems] = useState(() => v.inspection ?? tasks.map(task));
   const [custom, setCustom] = useState("");
   const [checked, setChecked] = useState(v.buyerChecklist ?? []);
@@ -55,7 +59,7 @@ export default function Inspection({ vehicle: v, save: write }: VehicleTool) {
     ].join("\n\n");
   const [message, setMessage] = useState(() => v.sellerMessage ?? template());
   const { run, busy, status, clear } = useFeedback();
-  const repairs = items.reduce((sum, t) => sum + t.repair, 0);
+  const repairs = sumMoney(items.map((t) => t.repair));
   const issues = items.filter(
     (t) => t.result === "Težava" || t.result === "Preveriti",
   );
@@ -208,9 +212,9 @@ export default function Inspection({ vehicle: v, save: write }: VehicleTool) {
           ]}
         />
         <details>
-          <summary>Zgodovina cen ({v.priceHistory.length})</summary>
-          {v.priceHistory.length ? (
-            v.priceHistory.map((p, i) => (
+          <summary>Zgodovina cen ({history.length})</summary>
+          {history.length ? (
+            history.map((p, i) => (
               <p key={i}>
                 {new Date(p.ts).toLocaleDateString("sl-SI")} · {money(p.price)}
               </p>
@@ -255,12 +259,20 @@ export default function Inspection({ vehicle: v, save: write }: VehicleTool) {
             />
           </label>
         </div>
-        {budget && target && Number(target) + repairs > Number(budget) && (
-          <p role="alert">
-            Ciljna cena z deli presega proračun za{" "}
-            {money(Number(target) + repairs - Number(budget))}.
-          </p>
-        )}
+        {budget &&
+          target &&
+          cents(Number(target)) + cents(repairs) > cents(Number(budget)) && (
+            <p role="alert">
+              Ciljna cena z deli presega proračun za{" "}
+              {money(
+                (cents(Number(target)) +
+                  cents(repairs) -
+                  cents(Number(budget))) /
+                  100,
+              )}
+              .
+            </p>
+          )}
         <label>
           Zasebni zapiski za pogajanja
           <textarea

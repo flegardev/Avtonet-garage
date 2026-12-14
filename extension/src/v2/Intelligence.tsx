@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { ClipboardCopy, Check, CircleHelp } from "lucide-react";
-import { analyze, parseAmount, sample, stats } from "./intel";
+import {
+  analyze,
+  comparableVehicles,
+  parseAmount,
+  sample,
+  stats,
+} from "./intel";
 import type { Vehicle } from "./store";
 import "./intel.css";
 
@@ -63,6 +69,19 @@ export function Advisor({ v, patch }: Props) {
             <b>Manjkajoči podatki</b> · {a.missing.join(", ")}
           </p>
         )}
+        <details>
+          <summary>Za kaj šteje vsaka točka?</summary>
+          <p>
+            Vsaka postavka šteje enkrat. Rezultat je zaokrožen na cel odstotek.
+            VIN preverjamo samo po dolžini in znakih.
+          </p>
+          <p>Upoštevano · {a.present.join(", ") || "še nič"}</p>
+          <p>
+            Omenjena servisna knjižica lahko šteje kot navedba dokumentacije.
+            Obstoj in vsebino preverite sami. Zasebna dokazila na odstotek ne
+            vplivajo.
+          </p>
+        </details>
         <details>
           <summary>Vpisani tehnični podatki</summary>
           <dl className="ai-metrics">
@@ -145,7 +164,8 @@ export function Advisor({ v, patch }: Props) {
       <section className="panel">
         <h2>Vprašanja za prodajalca</h2>
         <p>
-          Izberite vprašanja za kopiranje. Izbor velja do zaprtja tega pogleda.
+          Vprašanja se prilagodijo vpisanim kilometrom, VIN in navedbam v opisu.
+          Izbor velja do zaprtja tega pogleda.
         </p>
         {a.questions.map((q) => (
           <label key={q} className="ai-option">
@@ -173,6 +193,12 @@ export function Advisor({ v, patch }: Props) {
           <ClipboardCopy size={16} /> Kopiraj ({questions.length})
         </button>
         <p role="status">{copy}</p>
+        <h3>Moja preverjanja</h3>
+        <p>
+          {v.evidence?.trim()
+            ? "Ta zapis ste dodali sami."
+            : "Dokazil še niste zabeležili. Preverite VIN, račune in pisne pogoje garancije."}
+        </p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -308,16 +334,14 @@ function Timeline({ data }: { data: ReturnType<typeof stats> }) {
 function Comparables({ v, vehicles }: Pick<Props, "v" | "vehicles">) {
   const [ids, pick] = useState<string[]>([]);
   const [query, filter] = useState("");
-  const options = vehicles.filter(
-    (o) =>
-      o.id !== v.id &&
-      !o.archived &&
-      o.priceNum != null &&
-      o.priceNum > 0 &&
-      !["sold", "removed", "expired"].includes(o.availability ?? ""),
-  );
+  const options = comparableVehicles(v, vehicles);
   const chosen = options.filter((o) => ids.includes(o.id));
   const result = sample(chosen.map((o) => o.priceNum ?? 0));
+  const ages = chosen
+    .map((o) => stats(o))
+    .filter((data) => !data.conflicts && data.age !== null)
+    .map((data) => data.age!);
+  const unknown = chosen.length - ages.length;
   const others = options
     .filter(
       (o) =>
@@ -357,7 +381,7 @@ function Comparables({ v, vehicles }: Pick<Props, "v" | "vehicles">) {
           />
           <span>
             {o.title} · {o.specs.year || "—"} · {o.specs.mileage || "—"} ·{" "}
-            {eur(o.priceNum ?? null)} · {date(o.lastObserved)}
+            {eur(o.priceNum ?? null)} · {date(stats(o).lastTime)}
           </span>
         </label>
       ))}
@@ -365,13 +389,18 @@ function Comparables({ v, vehicles }: Pick<Props, "v" | "vehicles">) {
         <p>
           <b>Mediana {eur(result.median)}</b> · razpon {eur(result.min)} –{" "}
           {eur(result.max)} · število vozil {result.n}
+          <br />
+          {ages.length > 0 && (
+            <>Najstarejša znana cena · {Math.max(...ages)} d. </>
+          )}
+          {unknown > 0 && <>Neznana ali sporna starost cen · {unknown}.</>}
         </p>
       ) : (
         <p>Premalo primerjav ({chosen.length}/3). Tržna ocena ni na voljo.</p>
       )}
       <p>
-        Izbor je lahko pristranski ali zastarel. Razlik v kilometrih nismo
-        preračunali v denar.
+        Izbor je lahko pristranski ali zastarel. Mediana opisuje izbrani vzorec
+        oglasov. Razlik v kilometrih nismo preračunali v denar.
       </p>
     </section>
   );
@@ -412,9 +441,15 @@ export function Prices({ v, vehicles, patch }: Props) {
         </dl>
         <Timeline key={data.history.length} data={data} />
         <p>
-          Zadnji zapis cene · {date(v.lastObserved)}{" "}
+          Zadnji zapis cene · {date(data.lastTime)}{" "}
           {data.age != null ? " (" + data.age + " d)" : ""}
         </p>
+        {data.conflicts && (
+          <p className="ai-check">
+            Čas ali cena v zgodovini se ne ujema z drugimi podatki. Preverite
+            zapise pred primerjavo.
+          </p>
+        )}
         {v.priceNum == null && data.latest != null && (
           <p className="ai-check">
             Trenutna cena ni navedena. Graf prikazuje pretekle zapise.
