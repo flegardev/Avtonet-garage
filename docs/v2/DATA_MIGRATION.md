@@ -38,3 +38,7 @@ Run from extension after npm ci and npm run build with Playwright Chromium insta
     npx vitest run tests/store.test.ts
 
 This is an unpacked-path upgrade rehearsal using one synthetic vehicle. It does not exercise Chrome Web Store signing, real personal data, profiles at quota, or every historical release. The v1.1.0-rc.2 source informed the fixture shape. Older Store binaries were not tested by this script.
+
+### Additional historical trials
+
+The same upgrade script passed the full three-session sequence on local source builds of 1.0.4 (PR #1 head dce47bd) and 1.1.0 (tag v1.1.0-rc.2). These were built with the recovered 1.2.0 Webpack toolchain. The fixture deliberately included all five domains, including fields that the earlier UI did not create. These trials verify storage retention across the version transition. They are not binary comparisons to older Store releases.

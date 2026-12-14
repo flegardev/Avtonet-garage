@@ -1,6 +1,3 @@
-# 🛡️ Modernization & Architecture Hardening Report: avtonet-garage
+# Modernization
 
-## 1. Executive Summary
-- **Architecture**: Strict TypeScript, Zod schema validation, Automotive valuation & depreciation engine.
-- **Verification Status**: 8/8 Vitest tests passing, 0 TypeScript errors.
-- **Safety Invariants**: Pure mathematical valuation algorithms ensure deterministic price and deal grading bounds.
+The [audit](docs/v2/AUDIT.md) records the baseline and defect dispositions. See [architecture](docs/v2/ARCHITECTURE.md), [implementation tracker](docs/v2/IMPLEMENTATION_TRACKER.md) and [limitations](docs/v2/KNOWN_LIMITATIONS.md).

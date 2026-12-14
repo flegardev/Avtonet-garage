@@ -1,1 +1,3 @@
-Recovered from refs/pull/1/head. Actual published Google CRX also retrieved on 2026-10-21. Existing storage keys retained. Release requires CI and browser regression verification.
+# Recovery
+
+Export the old profile before an update. Never uninstall the original as a troubleshooting step. Keep a second private copy and follow the [migration and rollback procedure](../docs/v2/DATA_MIGRATION.md).
