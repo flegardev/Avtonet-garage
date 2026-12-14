@@ -1,0 +1,123 @@
+.ai-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+.ai-stack h2 {
+  margin: 0 0 10px;
+}
+.ai-stack p {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.ai-stack p:empty {
+  display: none;
+}
+.ai-score {
+  display: grid;
+  place-items: center;
+  min-width: 76px;
+  height: 76px;
+  border-radius: 50%;
+}
+.ai-score strong {
+  background: var(--panel);
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  font-size: 18px;
+}
+.ai-check {
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: 12px;
+}
+.ai-claim {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+}
+.ai-claim q {
+  color: var(--muted);
+}
+.ai-stack form {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 18px;
+}
+.ai-stack form > label,
+.ai-stack textarea,
+.ai-stack input[type="range"] {
+  width: 100%;
+  min-width: 0;
+}
+.ai-stack form .row {
+  align-items: end;
+  max-width: 100%;
+}
+.ai-stack label {
+  min-width: 0;
+  max-width: 100%;
+}
+.ai-stack .ai-option {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  line-height: 1.5;
+  margin: 12px 0;
+  font-weight: 400;
+  color: var(--text);
+  cursor: pointer;
+}
+.ai-stack input[type="checkbox"] {
+  flex-shrink: 0;
+  min-height: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.ai-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.ai-metrics div {
+  background: var(--soft);
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.ai-metrics dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ai-metrics dd {
+  overflow-wrap: anywhere;
+  font-size: 18px;
+  margin: 6px 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ai-chart {
+  cursor: crosshair;
+  display: block;
+  width: 100%;
+  margin-block: 16px;
+}
+.ai-stack input[type="range"] {
+  accent-color: var(--accent);
+  padding: 0;
+  cursor: pointer;
+}
+.ai-stack summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
