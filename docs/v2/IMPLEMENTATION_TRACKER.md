@@ -16,3 +16,14 @@ Baseline passed 8 root and 28 extension tests. Store 1.2.0 scripts match local b
 All four workstreams integrated. Strict type checking, lint, 94 automated tests, 21 browser captures, three same-path migration rehearsals and two identical local packages passed. The [first hosted run](https://github.com/flegardev/Avtonet-garage/actions/runs/49306590060) passed installation, audit, validation, Chromium journeys, package comparison and artifact upload. Read the latest checks on [draft #9](https://github.com/flegardev/Avtonet-garage/pull/9) before any decision.
 
 Pending human gates are listed in [release report](RELEASE_REPORT.md). Marketplace execution stays disabled. No merge, submission or release.
+
+## Phase II · bcd2716 baseline
+
+| Owner | Scope | Evidence |
+|---|---|---|
+| Lead | 164-path inventory, launcher profiling, manual workflows, workspace, browser QA, CI, packaging and PR | INDEPENDENT_AUDIT, PERFORMANCE_REPORT, TEST_REPORT, VISUAL_QA_REPORT |
+| Storage | Storage threat model, transaction safety, CSV and migrations | SECURITY_REVIEW, DATA_MIGRATION |
+| Domain | Advisor, financial reference tests, contextual decision support | DOMAIN_REVIEW |
+| Integration | Synthetic contracts, published product review, partnership materials | docs/integration, docs/partnership, PUBLISHED_REVIEW |
+
+Boundary agreed before development. No website access by the candidate, no sent proposals and no change to the Store item. Preserve old package for direct comparison.
