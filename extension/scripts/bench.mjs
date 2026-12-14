@@ -84,13 +84,35 @@ try {
       times.push(
         await measure("?workspace=1#1", old ? ".vehicle-card" : ".vehicle"),
       );
+    // Repeated same-hash navigations can keep the prior page alive.
+    // Preserve the historical selector endpoint and check the new data separately.
+    const expected = "Test " + (n - 1);
+    const firstAtSelector = old
+      ? null
+      : await p.locator(".vehicle .name").first().textContent();
+    let confirmedMs = null;
+    if (!old) {
+      await p.waitForFunction(
+        (title) =>
+          document.querySelector(".vehicle .name")?.textContent === title,
+        expected,
+      );
+      confirmedMs = await p.evaluate(() => performance.now());
+    }
     const cdp = await ctx.newCDPSession(p);
     results[n] = {
       storage,
       times,
+      firstAtSelector,
+      confirmedMs,
       heap: (await cdp.send("Runtime.getHeapUsage")).usedSize,
       nodes: await p.locator("*").count(),
     };
+    if (n === 10000 && process.env.HEAP_CHECK) {
+      await p.waitForTimeout(1500);
+      await cdp.send("HeapProfiler.collectGarbage");
+      results.retained = (await cdp.send("Runtime.getHeapUsage")).usedSize;
+    }
     console.log(JSON.stringify(results));
   }
 } finally {
