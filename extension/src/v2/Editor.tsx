@@ -187,11 +187,26 @@ export default function Editor({
 
   useEffect(() => {
     ref.current?.showModal();
+    form.current?.querySelector<HTMLInputElement>('[name="title"]')?.focus();
   }, []);
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  function dismiss() {
+    if (
+      !busy &&
+      (!dirty.current || confirm("Zaprem brez shranjevanja sprememb?"))
+    )
+      close();
+  }
   return (
-    <dialog ref={ref} aria-labelledby="editTitle" onCancel={close}>
+    <dialog
+      ref={ref}
+      aria-labelledby="editTitle"
+      onCancel={(event) => {
+        event.preventDefault();
+        dismiss();
+      }}
+    >
       <form
         ref={form}
         onInput={() => {
@@ -288,7 +303,7 @@ export default function Editor({
             type="button"
             className="end"
             aria-label="Zapri"
-            onClick={close}
+            onClick={dismiss}
           >
             <X />
           </button>
@@ -381,7 +396,6 @@ export default function Editor({
               Naziv vozila
               <input
                 name="title"
-                autoFocus
                 required
                 maxLength={150}
                 defaultValue={v?.title}
@@ -596,7 +610,7 @@ export default function Editor({
             <button type="button" onClick={remember}>
               Shrani predlogo
             </button>
-            <button type="button" className="end" onClick={close}>
+            <button type="button" className="end" onClick={dismiss}>
               Prekliči
             </button>
             <button

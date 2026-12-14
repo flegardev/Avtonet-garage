@@ -41,6 +41,27 @@ import { stale, type Template } from "./manual";
 import Editor, { download } from "./Editor";
 import "./base.css";
 import "./tools.css";
+import { useDraftSave, type VehicleTool } from "./toolkit";
+function Notes(props: VehicleTool) {
+  const save = useDraftSave(props);
+  return (
+    <form
+      className="panel"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save({
+          buyerNotes: String(new FormData(e.currentTarget).get("notes")),
+        });
+      }}
+    >
+      <label>
+        Hitri zapiski
+        <textarea name="notes" defaultValue={props.vehicle.buyerNotes} />
+      </label>
+      <button>Shrani zapiske</button>
+    </form>
+  );
+}
 const Compare = lazy(() => import("./Compare")),
   Inspection = lazy(() => import("./Inspection")),
   Costs = lazy(() => import("./Costs")),
@@ -122,6 +143,8 @@ function App() {
   const [seed, plant] = useState<Template>();
   const [report, setReport] = useState("");
   const rev = useRef(0);
+  const ownershipAtOpen = useRef<string | undefined>(undefined);
+  const written = useRef<string | undefined>(undefined);
   useEffect(() => {
     const refresh = async () => {
       const t = ++rev.current;
@@ -165,7 +188,21 @@ function App() {
     };
     window.addEventListener("unhandledrejection", problem);
     window.addEventListener("hashchange", hash);
-    chrome.storage.local.onChanged.addListener(refresh);
+    // Coalesce large cross-window writes. The initiating view already receives the
+    // validated result from update, so don't read and parse its own commit twice.
+    let pending: ReturnType<typeof setTimeout>;
+    const changed = (changes: Record<string, chrome.storage.StorageChange>) => {
+      clearTimeout(pending);
+      const revision = changes.ag_revision?.newValue;
+      const records = changes.ag_vehicles?.newValue;
+      pending = setTimeout(
+        () => {
+          if (!revision || revision !== written.current) void refresh();
+        },
+        Array.isArray(records) && records.length > 500 ? 120 : 0,
+      );
+    };
+    chrome.storage.local.onChanged.addListener(changed);
     if (location.hash === "#1/new") {
       history.replaceState(null, "", "#1");
       routeTo("#1");
@@ -176,7 +213,8 @@ function App() {
       window.removeEventListener("keydown", shortcut);
       window.removeEventListener("hashchange", hash);
       window.removeEventListener("unhandledrejection", problem);
-      chrome.storage.local.onChanged.removeListener(refresh);
+      clearTimeout(pending);
+      chrome.storage.local.onChanged.removeListener(changed);
     };
   }, []);
   useEffect(() => {
@@ -211,6 +249,7 @@ function App() {
     unread = g.notifications.filter((n) => !n.read).length;
   const mutate = async (fn: (d: Garage) => void) => {
     const next = await update(fn);
+    written.current = next.revision;
     rev.current++;
     set(next);
   };
@@ -247,6 +286,9 @@ function App() {
     g,
     go,
     edit: (x) => {
+      ownershipAtOpen.current = x
+        ? JSON.stringify(g.ownership[x.id])
+        : undefined;
       plant(undefined);
       edit(x);
     },
@@ -335,7 +377,7 @@ function App() {
               if (
                 stale(record(d, editing.id), editing) ||
                 JSON.stringify(d.ownership[editing.id]) !==
-                  JSON.stringify(g.ownership[editing.id])
+                  ownershipAtOpen.current
               )
                 throw Error("Zapis se je spremenil. Ponovno odprite vozilo.");
               d.vehicles = d.vehicles.filter((x) => x.id !== editing.id);
@@ -468,7 +510,7 @@ function App() {
                   <div className="panel row selector">
                     {picker}
                     <b>{eur(v.priceNum)}</b>
-                    <button onClick={() => edit(v)}>
+                    <button onClick={() => actions.edit(v)}>
                       <Pencil />
                       Uredi
                     </button>
@@ -519,27 +561,7 @@ function App() {
                         <button onClick={() => go(4, v.id)}>Svetovalec</button>
                         <button onClick={() => open(5, v.id)}>Ogled ↗</button>
                       </div>
-                      <form
-                        className="panel"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          void patch({
-                            buyerNotes: String(
-                              new FormData(e.currentTarget).get("notes"),
-                            ),
-                          });
-                        }}
-                      >
-                        <label>
-                          Hitri zapiski
-                          <textarea
-                            name="notes"
-                            key={v.buyerNotes}
-                            defaultValue={v.buyerNotes}
-                          />
-                        </label>
-                        <button>Shrani zapiske</button>
-                      </form>
+                      <Notes key={v.id} vehicle={v} save={patch} />
                     </>
                   )}
                   {page === 3 && (
