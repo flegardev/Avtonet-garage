@@ -1,51 +1,14 @@
 {
-  "name": "@flegartech/avtonet-garage",
-  "version": "1.0.0",
-  "description": "Intelligent automotive marketplace aggregator, depreciation curve engine, and digital garage maintenance tracker.",
-  "type": "module",
+  "name": "avtonet-garaza-workspace",
+  "private": true,
+  "version": "2.0.0",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc",
-    "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint src --ext .ts,.tsx",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
-    "extension:install": "npm ci --prefix extension",
-    "extension:validate": "npm run validate --prefix extension",
-    "extension:build": "npm run build --prefix extension",
-    "extension:package": "npm run package --prefix extension",
-    "extension:test": "npm run test:extension --prefix extension"
-  },
-  "keywords": [
-    "automotive",
-    "car-valuation",
-    "depreciation",
-    "garage-tracker",
-    "marketplace",
-    "typescript",
-    "zod"
-  ],
-  "author": "FlegarTech <dev@flegartech.com>",
-  "license": "MIT",
-  "dependencies": {
-    "clsx": "^2.1.1",
-    "lucide-react": "^0.475.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "tailwind-merge": "^3.0.1",
-    "zod": "^3.24.2"
-  },
-  "devDependencies": {
-    "@types/node": "^22.13.4",
-    "@types/react": "^18.3.18",
-    "@types/react-dom": "^18.3.5",
-    "@vitejs/plugin-react": "^4.3.4",
-    "eslint": "10.12.0",
-    "typescript": "^5.7.3",
-    "typescript-eslint": "8.71.2",
-    "vite": "^6.1.0",
-    "vitest": "4.1.11"
+    "build": "npm --prefix extension run build",
+    "test": "npm --prefix extension run test",
+    "lint": "npm --prefix extension run lint",
+    "typecheck": "npm --prefix extension run typecheck",
+    "validate": "npm --prefix extension run validate",
+    "package": "npm --prefix extension run package",
+    "test:extension": "npm --prefix extension run test:extension"
   }
 }

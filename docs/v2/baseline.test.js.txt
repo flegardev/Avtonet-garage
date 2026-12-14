@@ -1,0 +1,14 @@
+import {it,expect,vi} from 'vitest'
+import {checkVehicle} from '../src/utils/priceMonitor.js'
+import {analyzeVehicle} from '../src/content/smartAdvisor.js'
+it('reproduces ambiguous checks, missed small drops and a valuation without comparables',async()=>{
+const v={id:'a',url:'https://www.avto.net/Ads/details.asp?id=1',priceNum:10000,specs:{year:'2020'},description:'Brez garancije. Ni poškodovan.'}
+vi.stubGlobal('fetch',async()=>{throw Error()})
+const failed=await checkVehicle(v)
+for(const price of [10000,9990]){
+vi.stubGlobal('fetch',async()=>new Response('<div class="price">'+price+' €</div>'))
+expect((await checkVehicle(v)).changed).toEqual(failed.changed)
+}
+expect(analyzeVehicle(v).priceVerdict).toBeTruthy()
+console.log(analyzeVehicle(v))
+})
