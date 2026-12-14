@@ -10,7 +10,13 @@ const invalid = () =>
   );
 const validKey = (s: string) =>
   !Object.hasOwn(Object.prototype, s) && s !== "prototype";
-const id = z.string().min(1).max(256).refine(validKey);
+// Routed identifiers must be safe to pass through encodeURIComponent.
+const id = z
+  .string()
+  .min(1)
+  .max(256)
+  .refine(validKey)
+  .refine((s) => !/[\uD800-\uDFFF]/u.test(s));
 const text = z.string().max(100_000);
 const amount = z.number().finite().min(0).max(10_000_000);
 const timestamp = z.number().int().min(0).max(8_640_000_000_000_000);
@@ -139,7 +145,7 @@ const vehicleFields = z.looseObject({
     .default([]),
   targetPrice: amount.optional(),
   evidence: text.optional(),
-  availability: text.optional(),
+  availability: text.refine(validKey).optional(),
   make: text.optional(),
   model: text.optional(),
   generation: text.optional(),
@@ -152,7 +158,7 @@ const vehicleFields = z.looseObject({
   stage: text.optional(),
   vin: text.optional(),
   financePrice: amount.optional(),
-  rating: amount.optional(),
+  rating: z.number().int().min(0).max(5).optional(),
   viewedAt: timestamp.optional(),
   favorite: z.boolean().optional(),
   archived: z.boolean().optional(),

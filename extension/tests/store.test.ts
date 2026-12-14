@@ -243,6 +243,9 @@ describe("untrusted JSON", () => {
     }),
     ...[
       { id: "constructor" },
+      { id: "\ud800" },
+      { availability: "__proto__" },
+      { rating: 99 },
       { priceNum: -5 },
       { title: {} },
       { url: "javascript:alert(1)" },
