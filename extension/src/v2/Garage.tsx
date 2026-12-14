@@ -140,13 +140,16 @@ function Folders({ g, mutate }: Actions) {
 }
 export function Shortlist(props: Actions & { overview: boolean }) {
   const { g, go, edit, mutate, toggle, overview } = props;
-  const [filter, set] = useState<Record<string, string>>({}),
+  const [filter, set] = useState<Record<string, string>>(
+      location.hash === "#1/favorites" ? { type: "Priljubljeni" } : {},
+    ),
     [table, layout] = useState(false),
     [page, paginate] = useState(0),
     [batch, select] = useState<string[]>([]);
   const all = g.vehicles,
     chosen = g.settings.compare || [];
   const change = (k: string, s: string) => {
+    if (k === "type") select([]);
     set({ ...filter, [k]: s });
     paginate(0);
   };
@@ -223,6 +226,12 @@ export function Shortlist(props: Actions & { overview: boolean }) {
       );
   }, [all, filter, overview]);
   const p = Math.min(page, Math.max(0, Math.ceil(results.length / 24) - 1));
+  const recent = g.settings.trackViews
+    ? active
+        .filter((x) => x.viewedAt)
+        .sort((a, b) => (b.viewedAt ?? 0) - (a.viewedAt ?? 0))
+        .slice(0, 3)
+    : [];
   const visible = results.slice(p * 24, p * 24 + (overview ? 6 : 24));
   return (
     <>
@@ -239,12 +248,29 @@ export function Shortlist(props: Actions & { overview: boolean }) {
                 7,
               ],
             ].map(([label, n, i]) => (
-              <button key={label} onClick={() => go(Number(i))}>
+              <button
+                key={label}
+                onClick={() =>
+                  label === "Priljubljeni"
+                    ? (location.hash = "1/favorites")
+                    : go(Number(i))
+                }
+              >
                 <span>{label}</span>
                 <b>{n}</b>
               </button>
             ))}
           </section>
+          {recent.length > 0 && (
+            <div className="row">
+              <strong>Zadnji ogledi</strong>
+              {recent.map((x) => (
+                <button key={x.id} onClick={() => go(4, x.id)}>
+                  {x.title}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="row">
             <h2>Nazadnje shranjeno</h2>
             <button className="end" onClick={() => go(1)}>
@@ -391,7 +417,10 @@ export function Shortlist(props: Actions & { overview: boolean }) {
                   const id = e.target.value;
                   void mutate((d) => {
                     for (const v of d.vehicles)
-                      if (batch.includes(v.id)) v.folderId = id;
+                      if (batch.includes(v.id)) {
+                        v.folderId = id;
+                        if (id === "favourites") v.favorite = true;
+                      }
                   });
                   select([]);
                 }}

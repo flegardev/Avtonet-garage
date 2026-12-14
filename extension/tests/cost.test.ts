@@ -97,7 +97,10 @@ describe("comparison and local-only views", () => {
     costs: scenario(1000),
     specs: { service: "Servisna knjiga" },
   });
-  it("rejects prototype keys before rendering",()=>expect(()=>vehicleSchema.parse({...vehicle,availability:"__proto__"})).toThrow());
+  it("rejects prototype keys before rendering", () =>
+    expect(() =>
+      vehicleSchema.parse({ ...vehicle, availability: "__proto__" }),
+    ).toThrow());
   const other = vehicleSchema.parse({
     id: "other",
     title: "Drugi",
@@ -132,4 +135,3 @@ describe("comparison and local-only views", () => {
     }
   });
 });
-

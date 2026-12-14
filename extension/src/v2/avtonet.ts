@@ -20,32 +20,8 @@ const key = (n: Node) =>
 const has = (n: Node, ...classes: string[]) =>
   key(n).some((s) => classes.includes(s));
 
-export function listingIdentity(input: string) {
-  try {
-    const u = new URL(input);
-    if (
-      u.username ||
-      u.password ||
-      u.port ||
-      !/^https?:$/.test(u.protocol) ||
-      !/^(www\.)?avto\.net$/.test(u.hostname) ||
-      !/^\/ads\/details\.asp$/i.test(u.pathname)
-    )
-      return null;
-    const ids = [...u.searchParams].filter(
-      ([key]) => key.toLowerCase() === "id",
-    );
-    if (ids.length !== 1 || !/^[1-9]\d{0,15}$/.test(ids[0][1])) return null;
-    const id = ids[0][1];
-    return {
-      id: "avto_" + id,
-      url: "https://www.avto.net/Ads/details.asp?id=" + id,
-    };
-  } catch {
-    return null;
-  }
-}
-
+import { listingIdentity } from "./identity";
+export { listingIdentity } from "./identity";
 export function registration(value: string) {
   const m = space(value).match(/^(\d{1,2})\s*[./-]\s*(\d{4})$/);
   if (!m || Number(m[1]) < 1 || Number(m[1]) > 12) return undefined;

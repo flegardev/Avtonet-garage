@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from "react";
+import { parseAmount } from "./intel";
+import { listingIdentity } from "./identity";
 import { X } from "lucide-react";
 import { vehicleSchema, type Vehicle, type Garage } from "./store";
 export const stages = [
@@ -105,15 +107,21 @@ export default function Editor({
                 .filter(Boolean),
             ),
           ];
-          const num = (k: string) => (field(k) ? Number(field(k)) : undefined);
+          const num = (k: string) => {
+            if (!field(k)) return undefined;
+            const n = parseAmount(field(k));
+            if (n === null || n > 10000000)
+              throw Error(
+                "Vnesite veljaven znesek do 10.000.000 €, na primer 12.500,50.",
+              );
+            return n;
+          };
           try {
             const file = f.get("photo") as File;
-            const url = field("url");
-            const id =
-              v?.id ??
-              (url && /^\d+$/.test(new URL(url).searchParams.get("id") || "")
-                ? "avto_" + new URL(url).searchParams.get("id")
-                : crypto.randomUUID());
+            const link = listingIdentity(field("url"));
+            const url =
+              field("url") === v?.url ? v.url : (link?.url ?? field("url"));
+            const id = v?.id ?? link?.id ?? crypto.randomUUID();
             const data = vehicleSchema.safeParse({
               ...v,
               id,
@@ -127,12 +135,16 @@ export default function Editor({
                   ? undefined
                   : v?.photo,
               priceNum: num("priceNum") ?? null,
+              mileage: field("mileage"),
               targetPrice: num("targetPrice"),
               financePrice: num("financePrice"),
               description: field("description"),
               buyerNotes: field("buyerNotes"),
               tags: list("tags"),
-              equipment: list("equipment"),
+              equipment:
+                field("equipment") === v?.equipment.join(", ")
+                  ? v.equipment
+                  : list("equipment"),
               priority: field("priority"),
               rating: num("rating"),
               stage: field("stage"),
@@ -170,169 +182,184 @@ export default function Editor({
             <X />
           </button>
         </header>
-        <p>
-          Vnesite lastne podatke ali podatke, za katere imate dovoljenje.
-          Povezave ne odpiramo samodejno.
-        </p>
-        <div className="fields">
-          <label className="wide">
-            Naziv vozila
-            <input
-              name="title"
-              autoFocus
-              required
-              maxLength={150}
-              defaultValue={v?.title}
-              placeholder="npr. Škoda Octavia Combi"
-            />
-          </label>
-          {Object.entries(fields)
-            .slice(0, 2)
-            .map(([k, l]) => (
-              <label key={k}>
-                {l}
-                <input name={k} defaultValue={String(v?.[k] ?? "")} />
-              </label>
-            ))}
-          {Object.entries({
-            priceNum: "Izklicna cena (€)",
-            targetPrice: "Ciljna cena (€)",
-          }).map(([k, l]) => (
-            <label key={k}>
-              {l}
+        <div className="editor-body">
+          <p>
+            Vnesite lastne podatke ali podatke, za katere imate dovoljenje.
+            Povezave ne odpiramo samodejno.
+          </p>
+          <div className="fields">
+            <label className="wide">
+              Naziv vozila
               <input
-                type="number"
-                step=".01"
-                min="0"
-                max="10000000"
-                name={k}
-                defaultValue={String(v?.[k] ?? "")}
+                name="title"
+                autoFocus
+                required
+                maxLength={150}
+                defaultValue={v?.title}
+                placeholder="npr. Škoda Octavia Combi"
               />
             </label>
-          ))}
-          {Object.entries(specs)
-            .slice(0, 4)
-            .map(([k, l]) => (
-              <label key={k}>
-                {l}
-                <input name={k} defaultValue={v?.specs[k]} />
-              </label>
-            ))}
-          <label>
-            Faza nakupa
-            <select name="stage" defaultValue={v?.stage}>
-              {stages.map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Mapa
-            <select name="folderId" defaultValue={v?.folderId}>
-              {g.folders.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.id === "all" ? "Brez mape" : x.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="wide">
-            Povezava do oglasa na avto.net
-            <input name="url" type="url" defaultValue={v?.url} />
-          </label>
-          <label className="wide">
-            Moji zapiski
-            <textarea name="buyerNotes" defaultValue={v?.buyerNotes} />
-          </label>
-          <label>
-            Oznake, ločene z vejico
-            <input name="tags" defaultValue={v?.tags?.join(", ")} />
-          </label>
-          <label>
-            Prednost
-            <select name="priority" defaultValue={v?.priority}>
-              {["Običajna", "Visoka", "Nizka"].map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Moja ocena
-            <select name="rating" defaultValue={v?.rating}>
-              <option value="">Brez ocene</option>
-              {[1, 2, 3, 4, 5].map((x) => (
-                <option value={x} key={x}>
-                  {"★".repeat(x)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Stanje oglasa
-            <select name="availability" defaultValue={v?.availability}>
-              {Object.entries(status).map(([k, l]) => (
-                <option key={k} value={k}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="wide">
-            Moja fotografija (do 8 MB)
-            <input
-              type="file"
-              accept="image/jpeg,image/webp,image/png"
-              name="photo"
-            />
-          </label>
-          {v?.photo && (
-            <label>
-              <input type="checkbox" name="clear" /> Odstrani fotografijo
-            </label>
-          )}
-        </div>
-        <details open={!!v}>
-          <summary>Tehnični podatki, oprema in opis</summary>
-          <div className="fields">
             {Object.entries(fields)
-              .slice(2)
+              .slice(0, 2)
               .map(([k, l]) => (
                 <label key={k}>
                   {l}
                   <input name={k} defaultValue={String(v?.[k] ?? "")} />
                 </label>
               ))}
-            <label>
-              Cena s financiranjem (€)
-              <input
-                type="number"
-                min="0"
-                step=".01"
-                name="financePrice"
-                defaultValue={v?.financePrice}
-              />
-            </label>
+            {Object.entries({
+              priceNum: "Izklicna cena (€)",
+              targetPrice: "Ciljna cena (€)",
+            }).map(([k, l]) => (
+              <label key={k}>
+                {l}
+                <input
+                  inputMode="decimal"
+                  name={k}
+                  defaultValue={
+                    typeof v?.[k] === "number"
+                      ? v[k].toLocaleString("sl-SI", {
+                          maximumFractionDigits: 2,
+                        })
+                      : ""
+                  }
+                />
+              </label>
+            ))}
             {Object.entries(specs)
-              .slice(4)
+              .slice(0, 4)
               .map(([k, l]) => (
                 <label key={k}>
                   {l}
                   <input name={k} defaultValue={v?.specs[k]} />
                 </label>
               ))}
+            <label>
+              Faza nakupa
+              <select name="stage" defaultValue={v?.stage}>
+                {stages.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Mapa
+              <select name="folderId" defaultValue={v?.folderId}>
+                {g.folders.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.id === "all" ? "Brez mape" : x.name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label className="wide">
-              Oprema, ločena z vejico
-              <textarea
-                name="equipment"
-                defaultValue={v?.equipment.join(", ")}
+              Povezava do oglasa na avto.net
+              <input name="url" type="url" defaultValue={v?.url} />
+            </label>
+            <label className="wide">
+              Moji zapiski
+              <textarea name="buyerNotes" defaultValue={v?.buyerNotes} />
+            </label>
+            <label>
+              Oznake, ločene z vejico
+              <input name="tags" defaultValue={v?.tags?.join(", ")} />
+            </label>
+            <label>
+              Prednost
+              <select name="priority" defaultValue={v?.priority}>
+                {["Običajna", "Visoka", "Nizka"].map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Moja ocena
+              <select name="rating" defaultValue={v?.rating}>
+                <option value="">Brez ocene</option>
+                {[1, 2, 3, 4, 5].map((x) => (
+                  <option value={x} key={x}>
+                    {"★".repeat(x)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Stanje oglasa
+              <select name="availability" defaultValue={v?.availability}>
+                {Object.entries(status).map(([k, l]) => (
+                  <option key={k} value={k}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="wide">
+              Moja fotografija (do 8 MB)
+              <input
+                type="file"
+                accept="image/jpeg,image/webp,image/png"
+                name="photo"
               />
             </label>
-            <label className="wide">
-              Opis in navedbe prodajalca
-              <textarea name="description" defaultValue={v?.description} />
-            </label>
+            {v?.photo && (
+              <label>
+                <input type="checkbox" name="clear" /> Odstrani fotografijo
+              </label>
+            )}
           </div>
-        </details>
+          {v?.sellerInfo && (
+            <details>
+              <summary>Podatki prodajalca iz prejšnjega zapisa</summary>
+              <p>
+                {[v.sellerInfo.name, v.sellerInfo.location, v.sellerInfo.phone]
+                  .filter(Boolean)
+                  .join(" · ") || "Ni podatkov"}
+              </p>
+            </details>
+          )}
+          <details open={!!v}>
+            <summary>Tehnični podatki, oprema in opis</summary>
+            <div className="fields">
+              {Object.entries(fields)
+                .slice(2)
+                .map(([k, l]) => (
+                  <label key={k}>
+                    {l}
+                    <input name={k} defaultValue={String(v?.[k] ?? "")} />
+                  </label>
+                ))}
+              <label>
+                Cena s financiranjem (€)
+                <input
+                  inputMode="decimal"
+                  name="financePrice"
+                  defaultValue={v?.financePrice?.toLocaleString("sl-SI", {
+                    maximumFractionDigits: 2,
+                  })}
+                />
+              </label>
+              {Object.entries(specs)
+                .slice(4)
+                .map(([k, l]) => (
+                  <label key={k}>
+                    {l}
+                    <input name={k} defaultValue={v?.specs[k]} />
+                  </label>
+                ))}
+              <label className="wide">
+                Oprema, ločena z vejico
+                <textarea
+                  name="equipment"
+                  defaultValue={v?.equipment.join(", ")}
+                />
+              </label>
+              <label className="wide">
+                Opis in navedbe prodajalca
+                <textarea name="description" defaultValue={v?.description} />
+              </label>
+            </div>
+          </details>
+        </div>
         <footer>
           {error && <p role="alert">{error}</p>}
           <div className="row">

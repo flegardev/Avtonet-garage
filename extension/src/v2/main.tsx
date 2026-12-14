@@ -200,15 +200,16 @@ function App() {
       void open(i, id);
       return;
     }
-    const current = id ?? (page >= 3 && page <= 7 ? v?.id : undefined);
+    const current =
+      id ?? (i >= 3 && i <= 7 && page >= 3 && page <= 7 ? v?.id : undefined);
     location.hash =
       String(i) + (current ? "/" + encodeURIComponent(current) : "");
-    if (g.settings.trackViews && id)
+    if (g.settings.trackViews && id && i >= 3 && i <= 7)
       void mutate((d) => {
         record(d, id).viewedAt = Date.now();
       });
   };
-  const toggle = (x: Vehicle) =>
+  const toggle = (x: Pick<Vehicle, "id">) =>
     void mutate((d) => {
       const ids = d.settings.compare || [];
       if (ids.length >= 4 && !ids.includes(x.id))
@@ -296,7 +297,15 @@ function App() {
                   throw Error(
                     "Vozilo se je vmes spremenilo. Odprite ga znova.",
                   );
-                Object.assign(x, { ...data, viewedAt: x.viewedAt });
+                Object.assign(x, {
+                  ...data,
+                  favorite:
+                    data.folderId === "favourites" &&
+                    x.folderId !== data.folderId
+                      ? true
+                      : data.favorite,
+                  viewedAt: x.viewedAt,
+                });
               } else {
                 if (d.vehicles.some((x) => x.id === data.id))
                   throw Error("Vozilo je že v garaži.");
@@ -398,13 +407,13 @@ function App() {
                 <h1>{titles[page]}</h1>
               </div>
               <div className="row">
-                {themeSwitch}
+                {page !== 9 && themeSwitch}
                 {add}
               </div>
             </header>
             <Suspense fallback={busy}>
               {page < 2 && (
-                <Shortlist key={page} {...actions} overview={page === 0} />
+                <Shortlist key={route} {...actions} overview={page === 0} />
               )}
               {page === 2 && (
                 <>
@@ -426,10 +435,7 @@ function App() {
                         ))}
                     </select>
                     {chosen.map((id) => (
-                      <button
-                        key={id}
-                        onClick={() => toggle({ id } as Vehicle)}
-                      >
+                      <button key={id} onClick={() => toggle({ id })}>
                         {g.vehicles.find((x) => x.id === id)?.title || "Manjka"}{" "}
                         ×
                       </button>
@@ -468,6 +474,33 @@ function App() {
                         </a>
                       )}
                     </div>
+                    {page === 4 && (
+                      <section className="panel brief">
+                        <h2>{v.title}</h2>
+                        <p>
+                          {[
+                            v.specs.year,
+                            v.specs.fuel,
+                            v.specs.transmission,
+                            v.specs.mileage &&
+                              v.specs.mileage.replace(/\s*km$/i, "") + " km",
+                            v.specs.power,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                        {v.buyerNotes && (
+                          <p className="ag-note">{v.buyerNotes}</p>
+                        )}
+                        <small>
+                          {v.savedAt
+                            ? "Shranjeno " +
+                              new Date(v.savedAt).toLocaleDateString("sl-SI")
+                            : "Datum ni znan"}{" "}
+                          · Brez samodejnega preverjanja
+                        </small>
+                      </section>
+                    )}
                     {side && (
                       <>
                         <div className="row">
@@ -492,6 +525,7 @@ function App() {
                             Hitri zapiski
                             <textarea
                               name="notes"
+                              key={v.buyerNotes}
                               defaultValue={v.buyerNotes}
                             />
                           </label>
@@ -509,6 +543,22 @@ function App() {
                     {page === 6 && <Costs vehicle={v} save={patch} />}
                     {page === 7 && (
                       <>
+                        {sorted.some((x) => x.stage === "Kupljeno") && (
+                          <div className="panel row">
+                            <strong>Kupljena vozila</strong>
+                            {sorted
+                              .filter((x) => x.stage === "Kupljeno")
+                              .map((x) => (
+                                <button
+                                  key={x.id}
+                                  aria-pressed={x.id === v.id}
+                                  onClick={() => go(7, x.id)}
+                                >
+                                  {x.title}
+                                </button>
+                              ))}
+                          </div>
+                        )}
                         {v.stage !== "Kupljeno" && (
                           <div className="panel row">
                             Vozilo še ni označeno kot kupljeno.
@@ -626,6 +676,7 @@ function App() {
                         min="0"
                         max="10000000"
                         step=".01"
+                        key={g.settings.priceThreshold}
                         defaultValue={g.settings.priceThreshold || 0}
                         onBlur={(e) => {
                           if (e.target.validity.valid)
