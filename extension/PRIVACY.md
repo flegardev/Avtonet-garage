@@ -1,70 +1,23 @@
-# Privacy Policy for AvtoNetGaraza
+# AvtoNetGaraža 2.0.0 · Zasebnost
 
-Last updated: April 11, 2026
+FlegarDev · 14. december 2026 · Velja za različico 2.0.0.
 
-AvtoNetGaraza is a Chrome extension for saving vehicle listings from avto.net, monitoring price changes, and showing notifications about saved listings.
+## Katere podatke uporablja razširitev?
 
-## What data the extension accesses
+V svoj izbor lahko vnesete podatke o vozilu, VIN, povezavo, opis, fotografijo in cene. Shranite lahko tudi priljubljena vozila, mape, oznake, zapiske, vprašanja za prodajalca, dokazila, preglede in ocene popravil. Dnevnik lastništva vključuje stroške, kilometre, datume in servisne opomnike. Razširitev hrani še vaše nastavitve, izbor za primerjavo in obvestila. V starejših zapisih ali varnostnih kopijah so lahko tudi kontaktni podatki prodajalca in naslovi slik.
 
-The extension only works on `avto.net` pages selected in the extension manifest.
+Podatki so namenjeni organizaciji nakupa, primerjavi, izračunu stroškov in spremljanju lastništva. Če vklopite beleženje ogledov, se shrani čas ogleda vozila v razširitvi. Razširitev ne bere zgodovine brskalnika.
 
-When you choose to save a vehicle listing, the extension may access and store:
+## Kje so podatki?
 
-- listing title
-- listing URL
-- listing price and detected price changes
-- listing status, such as active, sold, or removed
-- listing images
-- listing description and vehicle specifications shown on the page
-- seller information shown on the listing page
-- folders, settings, and notification history created inside the extension
-- personal buying notes, checklist selections, manual ownership expenses and service dates
+Podatki ostanejo v lokalnem profilu brskalnika v chrome.storage.local. Vsakdo z dostopom do profila jih lahko vidi. Razširitev ne zahteva računa. Ne prodaja podatkov, ne uporablja analitike in jih ne pošilja razvijalcu. Oglasov ne bere in ne osvežuje v ozadju. Stare povezave do slik se ne nalagajo. Opozorila so vidna v razširitvi. Pri odpiranju zunanje povezave v brskalniku veljajo pravila ciljnega spletnega mesta.
 
-## How data is used
+## Kako upravljate podatke?
 
-The data is used only to provide the extension's core features:
+Podatke lahko izvozite v datoteko JSON ali ponastavite garažo v nastavitvah. Zapisi ostanejo v profilu do izbrisa, ponastavitve ali odstranitve razširitve. Izbris vozila ne odstrani nujno preteklih obvestil. Za odstranitev vseh zapisov uporabite ponastavitev.
 
-- saving vehicle listings into your local garage
-- organizing saved vehicles into folders
-- checking saved avto.net listings for price or status changes
-- showing local Chrome notifications about relevant changes
+Izvoz ni šifriran. Hranite ga na varnem. Ponastavitev ne izbriše prenesenih datotek, natisnjenih primerjav ali besedila, ki ga kopirate v odložišče. Sporočila prodajalcu pošljete sami.
 
-## Storage and transfer
+## Vprašanja
 
-- Data is stored locally in your browser using `chrome.storage.local`.
-- The extension does not require account creation or sign-in.
-- The extension does not sell user data.
-- The extension does not transfer user data to third parties for advertising or marketing.
-- The extension does not use user data for creditworthiness, lending, or data brokerage purposes.
-
-## Network access
-
-The extension may request pages from `avto.net` in order to check saved listings for updates. This access is limited to the extension's declared host permissions for `*://*.avto.net/*`.
-
-The extension does not load remote code. All executable code is packaged with the extension.
-
-## Notifications
-
-If notifications are enabled, the extension may show local browser notifications when:
-
-- a saved listing price changes
-- a saved listing is marked sold
-- a saved listing is removed
-- a vehicle is saved to the garage
-
-## Your choices
-
-You can:
-
-- remove saved vehicles at any time
-- clear notifications inside the extension
-- disable notifications in the extension settings
-- export or clear local extension data from the extension settings
-- uninstall the extension to stop all future access and monitoring
-
-## Contact
-
-If you have questions about this privacy policy, contact the developer through the Chrome Web Store support channel listed for the extension.
-
-## Candidate 1.1.0
-Ownership notes, expenses and service dates are stored locally under ag_ownership and included in JSON export. Listing checks access saved avto.net URLs; image requests may reach the original image hosts. No valuation data service or tracking backend is added.
+Obrnite se na FlegarDev prek podpore za AvtoNetGaraža v spletni trgovini Chrome. V sporočilo ne prilagajte zasebnih zapisov ali varnostne kopije.
