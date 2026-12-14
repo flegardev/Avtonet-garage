@@ -71,7 +71,13 @@ async function session(version, action) {
     const id = await page.locator("extensions-item").first().getAttribute("id");
     initialId ??= id;
     assert.equal(id, initialId);
-    await page.goto("chrome-extension://" + id + "/popup.html?workspace=1#1");
+    await page.goto(
+      "chrome-extension://" +
+        id +
+        (version === "2.0.0"
+          ? "/workspace.html#1"
+          : "/popup.html?workspace=1#1"),
+    );
     assert.equal(
       await page.evaluate(() => chrome.runtime.getManifest().version),
       version,

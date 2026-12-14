@@ -3,7 +3,7 @@ import axe from "axe-core";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-const dir = path.resolve("dist"),
+const dir = path.resolve(process.argv[2] || "dist"),
   profile = fs.mkdtempSync(path.join(os.tmpdir(), "avto2-"));
 const output = process.env.QA_DIR || "output/qa";
 fs.mkdirSync(output, { recursive: true });
@@ -45,6 +45,20 @@ async function shot(name, fullPage = false) {
       nodes.forEach((n) => (n.style.visibility = "hidden")),
     );
   await p.waitForTimeout(120);
+  if (
+    process.env.PROMO_DIR &&
+    ["workspace", "comparison", "prices", "advisor", "costs", "light"].includes(
+      name,
+    )
+  ) {
+    const before = p.viewportSize();
+    fs.mkdirSync(process.env.PROMO_DIR, { recursive: true });
+    await p.setViewportSize({ width: 1280, height: 800 });
+    await p.screenshot({
+      path: path.join(process.env.PROMO_DIR, name + ".png"),
+    });
+    await p.setViewportSize(before);
+  }
   await p.screenshot({ path: path.join(output, name + ".png"), fullPage });
   const overflow = await p.evaluate(
     () => document.documentElement.scrollWidth - innerWidth,
@@ -113,6 +127,7 @@ try {
   await field("url").fill("https://www.avto.net/Ads/details.asp?id=12340");
   await btn("Shrani vozilo").click();
   await expect(p.getByRole("alert")).toBeVisible();
+  p.once("dialog", (d) => d.accept());
   await p.keyboard.press("Escape");
   await btn("Uredi " + titles[3]).click();
   await field("buyerNotes").fill("Preveri račune za servis.");
@@ -220,7 +235,7 @@ try {
   await btn("Izbriši vse podatke").click();
   await expect.poll(async () => (await storage()).ag_vehicles.length).toBe(0);
   p.once("dialog", (d) => d.accept());
-  await p.locator("[type=file]").setInputFiles(file);
+  await p.locator('input[accept=".json"]').setInputFiles(file);
   await expect.poll(async () => (await storage()).ag_vehicles.length).toBe(4);
   await ctx.close();
   ({ ctx, p, url } = await launch());

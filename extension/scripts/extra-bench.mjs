@@ -61,13 +61,11 @@ try {
     );
     await p.evaluate(() => chrome.storage.local.clear());
     const start = performance.now();
-    await p
-      .locator("[type=file]")
-      .setInputFiles({
-        name: "fixture.json",
-        mimeType: "application/json",
-        buffer: bytes,
-      });
+    await p.locator('input[accept=".json"]').setInputFiles({
+      name: "fixture.json",
+      mimeType: "application/json",
+      buffer: bytes,
+    });
     await p
       .getByText("Uvoz končan. Vozila v garaži · " + n, { exact: true })
       .waitFor();
