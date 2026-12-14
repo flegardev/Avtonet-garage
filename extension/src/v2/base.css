@@ -716,3 +716,53 @@ dialog footer {
     font-size: 13px;
   }
 }
+kbd {
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  padding: 2px 5px;
+  font:
+    600 11px/1.1 ui-monospace,
+    monospace;
+}
+nav button[aria-current] {
+  box-shadow: inset 3px 0 #ff934d;
+}
+.vehicle:focus-within {
+  border-color: var(--accent);
+}
+.vehicle h3 {
+  overflow-wrap: anywhere;
+}
+.editor-body {
+  border-block: 1px solid var(--line);
+  padding-top: 16px;
+}
+dialog footer {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  kbd {
+    display: none;
+  }
+  nav {
+    scrollbar-width: thin;
+    scrollbar-color: #888 #191d23;
+  }
+  nav button[aria-current] {
+    box-shadow: inset 0 -3px #ff934d;
+  }
+  .actions button {
+    padding-inline: 7px;
+  }
+}
+@media (forced-colors: active) {
+  [aria-current="page"],
+  [aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+  button:focus-visible {
+    outline: 3px dashed ButtonText;
+  }
+}

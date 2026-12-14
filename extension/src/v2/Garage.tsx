@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import {
+  Copy,
   Star,
   LayoutGrid,
   List,
@@ -12,12 +13,14 @@ import {
   Trash2,
   Pencil,
 } from "lucide-react";
+import { bulk, templateOf, type Template } from "./manual";
 import { analyze, parseNumber, stats } from "./intel";
 import type { Vehicle, Garage } from "./store";
 import { stages, status } from "./Editor";
 export type Actions = {
   g: Garage;
   go: (page: number, id?: string) => void;
+  clone: (template: Template) => void;
   edit: (v?: Vehicle) => void;
   mutate: (fn: (draft: Garage) => void) => Promise<void>;
   toggle: (v: Vehicle) => void;
@@ -146,10 +149,31 @@ export function Shortlist(props: Actions & { overview: boolean }) {
     [table, layout] = useState(false),
     [page, paginate] = useState(0),
     [batch, select] = useState<string[]>([]);
+  const [undo, setUndo] = useState<(() => Promise<void>) | null>(null);
+  async function apply<K extends "stage" | "priority" | "archived">(
+    key: K,
+    value: Vehicle[K],
+  ) {
+    const rows = g.vehicles.filter((v) => batch.includes(v.id));
+    await mutate((d) => bulk(d, rows, key, value));
+    select([]);
+    setUndo(() => async () => {
+      await mutate((d) => {
+        const current = new Map(d.vehicles.map((x) => [x.id, x]));
+        for (const row of rows) {
+          const x = current.get(row.id);
+          if (!x || x[key] !== value)
+            throw Error("Vnos je bil spremenjen. Razveljavitev ni mogoča.");
+          x[key] = row[key];
+        }
+      });
+      setUndo(null);
+    });
+  }
   const all = g.vehicles,
     chosen = g.settings.compare || [];
   const change = (k: string, s: string) => {
-    if (k === "type") select([]);
+    if (k !== "sort") select([]);
     set({ ...filter, [k]: s });
     paginate(0);
   };
@@ -200,10 +224,12 @@ export function Shortlist(props: Actions & { overview: boolean }) {
         )
           return false;
         if (f.tag && !v.tags?.includes(f.tag)) return false;
+        if (!Object.keys(f).length) return true;
         if (
           !fits(v.priceNum, f.min, f.max) ||
-          !fits(parseNumber(v.specs.year || ""), f.from, f.to) ||
-          !fits(parseNumber(v.specs.mileage || ""), "", f.km)
+          ((f.from || f.to) &&
+            !fits(parseNumber(v.specs.year || ""), f.from, f.to)) ||
+          (f.km && !fits(parseNumber(v.specs.mileage || ""), "", f.km))
         )
           return false;
         return Object.entries({
@@ -394,17 +420,17 @@ export function Shortlist(props: Actions & { overview: boolean }) {
             </details>
           </section>
           <Folders {...props} />
+          {undo && (
+            <div className="row panel" role="status">
+              Izbor je posodobljen. <button onClick={undo}>Razveljavi</button>
+            </div>
+          )}
           {!!batch.length && (
             <div className="row panel">
               Označeno · {batch.length}
               <button
                 onClick={() => {
-                  void mutate((d) => {
-                    for (const v of d.vehicles)
-                      if (batch.includes(v.id))
-                        v.archived = filter.type !== "Arhiv";
-                  });
-                  select([]);
+                  void apply("archived", filter.type !== "Arhiv");
                 }}
               >
                 <Archive />
@@ -432,6 +458,30 @@ export function Shortlist(props: Actions & { overview: boolean }) {
                   <option value={f.id} key={f.id}>
                     {f.name}
                   </option>
+                ))}
+              </select>
+              <select
+                aria-label="Skupna faza"
+                value=""
+                onChange={(e) => void apply("stage", e.target.value)}
+              >
+                <option value="" disabled>
+                  Faza nakupa
+                </option>
+                {stages.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+              <select
+                aria-label="Skupna prednost"
+                value=""
+                onChange={(e) => void apply("priority", e.target.value)}
+              >
+                <option value="" disabled>
+                  Prednost
+                </option>
+                {["Visoka", "Običajna", "Nizka"].map((s) => (
+                  <option key={s}>{s}</option>
                 ))}
               </select>
               <button onClick={() => select([])}>Prekliči</button>
@@ -479,6 +529,11 @@ export function Shortlist(props: Actions & { overview: boolean }) {
                       .filter(Boolean)
                       .join(" · ") || "Podatki še niso vneseni"}
                   </p>
+                  {v.tags?.length ? (
+                    <div className="tagline">
+                      {v.tags.slice(0, 3).join(" · ")}
+                    </div>
+                  ) : null}
                   <strong>{eur(v.priceNum)}</strong>{" "}
                   {diff !== 0 && (
                     <small className={diff < 0 ? "discount" : ""}>
@@ -523,6 +578,22 @@ export function Shortlist(props: Actions & { overview: boolean }) {
                     onClick={() => edit(v)}
                   >
                     <Pencil />
+                  </button>
+                  <button
+                    title="Novo vozilo z enakimi tehničnimi podatki"
+                    aria-label={"Podvoji " + v.title}
+                    onClick={() =>
+                      props.clone(
+                        templateOf(
+                          v.title,
+                          v.make || "",
+                          v.model || "",
+                          v.specs,
+                        ),
+                      )
+                    }
+                  >
+                    <Copy />
                   </button>
                   <button
                     aria-pressed={chosen.includes(v.id)}

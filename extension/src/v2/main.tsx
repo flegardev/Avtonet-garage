@@ -37,6 +37,7 @@ import {
   type Vehicle,
 } from "./store";
 import { Shortlist, record, eur, type Actions } from "./Garage";
+import { stale, type Template } from "./manual";
 import Editor, { download } from "./Editor";
 import "./base.css";
 import "./tools.css";
@@ -118,6 +119,8 @@ function App() {
     [message, notify] = useState(""),
     [route, routeTo] = useState(location.hash),
     [editing, edit] = useState<Vehicle | null | undefined>(null);
+  const [seed, plant] = useState<Template>();
+  const [report, setReport] = useState("");
   const rev = useRef(0);
   useEffect(() => {
     const refresh = async () => {
@@ -136,6 +139,24 @@ function App() {
       routeTo(location.hash);
       window.scrollTo(0, 0);
     };
+    const shortcut = (e: KeyboardEvent) => {
+      if (
+        e.defaultPrevented ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        document.querySelector("dialog") ||
+        (e.target instanceof Element &&
+          e.target.closest("input,textarea,select,[contenteditable]"))
+      )
+        return;
+      if (e.key === "n") {
+        e.preventDefault();
+        plant(undefined);
+        edit(undefined);
+      }
+    };
+    window.addEventListener("keydown", shortcut);
     const problem = (e: PromiseRejectionEvent) => {
       e.preventDefault();
       notify(
@@ -152,6 +173,7 @@ function App() {
     }
     void refresh();
     return () => {
+      window.removeEventListener("keydown", shortcut);
       window.removeEventListener("hashchange", hash);
       window.removeEventListener("unhandledrejection", problem);
       chrome.storage.local.onChanged.removeListener(refresh);
@@ -177,7 +199,10 @@ function App() {
     : titles[Number(tab)]
       ? Number(tab)
       : 0;
-  const sorted = [...g.vehicles].sort((a, b) => b.savedAt - a.savedAt);
+  const sorted =
+    page >= 2 && page <= 7
+      ? [...g.vehicles].sort((a, b) => b.savedAt - a.savedAt)
+      : [];
   const v =
     sorted.find((x) => encodeURIComponent(x.id) === key) ??
     (page === 7 ? sorted.find((x) => x.stage === "Kupljeno") : undefined) ??
@@ -218,7 +243,20 @@ function App() {
         ? ids.filter((i) => i !== x.id)
         : [...ids, x.id];
     });
-  const actions: Actions = { g, go, edit: (x) => edit(x), mutate, toggle };
+  const actions: Actions = {
+    g,
+    go,
+    edit: (x) => {
+      plant(undefined);
+      edit(x);
+    },
+    mutate,
+    toggle,
+    clone: (t) => {
+      plant(t);
+      edit(undefined);
+    },
+  };
   const patch = async (changes: Partial<Vehicle>) => {
     await mutate((d) => {
       const fresh = record(d, v.id);
@@ -245,12 +283,17 @@ function App() {
     </button>
   );
   const add = (
-    <button className="primary" onClick={() => edit(undefined)}>
+    <button
+      className="primary"
+      title="Novo vozilo (N)"
+      aria-keyshortcuts="N"
+      onClick={() => actions.edit()}
+    >
       <Plus />
-      Dodaj vozilo
+      Dodaj vozilo <kbd aria-hidden="true">N</kbd>
     </button>
   );
-  const picker = (
+  const picker = page >= 3 && page <= 7 && (
     <select
       aria-label="Izberi vozilo"
       value={v?.id || ""}
@@ -272,12 +315,29 @@ function App() {
       )}
       {editing !== null && (
         <Editor
+          seed={seed}
+          templates={(next) =>
+            mutate((d) => {
+              if (
+                JSON.stringify(d.settings.templates) !==
+                JSON.stringify(g.settings.templates)
+              )
+                throw Error("Predloge so se spremenile.");
+              d.settings.templates = next;
+            })
+          }
           v={editing}
           g={g}
           close={() => edit(null)}
           remove={async () => {
             if (!editing) return;
             await mutate((d) => {
+              if (
+                stale(record(d, editing.id), editing) ||
+                JSON.stringify(d.ownership[editing.id]) !==
+                  JSON.stringify(g.ownership[editing.id])
+              )
+                throw Error("Zapis se je spremenil. Ponovno odprite vozilo.");
               d.vehicles = d.vehicles.filter((x) => x.id !== editing.id);
               delete d.ownership[editing.id];
               d.settings.compare = d.settings.compare?.filter(
@@ -290,10 +350,7 @@ function App() {
             await mutate((d) => {
               if (editing) {
                 const x = record(d, editing.id);
-                if (
-                  JSON.stringify({ ...x, viewedAt: 0 }) !==
-                  JSON.stringify({ ...editing, viewedAt: 0 })
-                )
+                if (stale(x, editing))
                   throw Error(
                     "Vozilo se je vmes spremenilo. Odprite ga znova.",
                   );
@@ -590,6 +647,31 @@ function App() {
               <>
                 <section className="panel stack">
                   <h2>Prikaz in zasebnost</h2>
+                  {!!g.settings.templates?.length && (
+                    <details>
+                      <summary>Predloge vozil</summary>
+                      {g.settings.templates.map((t, i) => (
+                        <div className="row" key={i}>
+                          {t.name}
+                          <button
+                            onClick={() => {
+                              if (confirm("Odstranim predlogo?"))
+                                void mutate((d) => {
+                                  if (
+                                    JSON.stringify(d.settings.templates) !==
+                                    JSON.stringify(g.settings.templates)
+                                  )
+                                    throw Error("Predloge so se spremenile.");
+                                  d.settings.templates?.splice(i, 1);
+                                });
+                            }}
+                          >
+                            Odstrani
+                          </button>
+                        </div>
+                      ))}
+                    </details>
+                  )}
                   <div className="row">
                     {themeSwitch}
                     {theme === "dark" ? "Temna tema" : "Svetla tema"}
@@ -643,6 +725,7 @@ function App() {
                 </section>
                 <section className="panel stack">
                   <h2>Varnostna kopija</h2>
+                  {report && <p role="status">{report}</p>}
                   <p>
                     Kopija vsebuje zasebne zapiske in stroške. Uvoz doda
                     manjkajoče zapise in ohrani obstoječa vozila.
@@ -661,12 +744,74 @@ function App() {
                           throw Error("Kopija presega 12 MiB.");
                         if (confirm("Dodam manjkajoče zapise iz kopije?")) {
                           const next = await importBackup(await file.text());
+                          setReport(
+                            "Dodano · " +
+                              next.importReport?.added +
+                              " / Preskočeno · " +
+                              next.importReport?.skipped,
+                          );
                           set(next);
                           notify(
                             "Uvoz končan. Vozila v garaži · " +
                               next.vehicles.length,
                           );
                         }
+                      }}
+                    />
+                  </label>
+                  <h3>Izmenjava podatkov CSV</h3>
+                  <p>
+                    Za lastne podatke ali podatke z dovoljenjem. Izvoz vsebuje
+                    tudi zasebne zapiske. Fotografije, zgodovina in stroški so
+                    le v kopiji JSON.
+                  </p>
+                  <div className="row">
+                    <button
+                      onClick={async () =>
+                        download((await import("./csv")).exportCsv(g), "csv")
+                      }
+                    >
+                      Izvozi CSV
+                    </button>
+                    <button
+                      onClick={() =>
+                        download(
+                          "\ufeffNaziv;Znamka;Model;Cena;Kilometri;Zapiski\r\n",
+                          "csv",
+                        )
+                      }
+                    >
+                      Predloga CSV
+                    </button>
+                  </div>
+                  <label>
+                    Uvozi CSV (UTF-8, do 12 MiB)
+                    <input
+                      type="file"
+                      accept=".csv"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        if (file.size > MAX_BACKUP_BYTES)
+                          throw Error("CSV presega 12 MiB.");
+                        if (
+                          !confirm(
+                            "Dodam nova vozila iz CSV? Obstoječih zapisov ne spreminjam.",
+                          )
+                        )
+                          return;
+                        const next = await (
+                          await import("./csv")
+                        ).importCsv(await file.text());
+                        set(next);
+                        const msg =
+                          "CSV · Dodano " +
+                          next.importReport?.added +
+                          " · Preskočeno " +
+                          next.importReport?.skipped;
+                        setReport(msg);
+                        notify(msg);
                       }}
                     />
                   </label>
@@ -678,7 +823,9 @@ function App() {
                           "Za izbris vseh lokalnih podatkov vpišite IZBRIŠI. Pred tem izvozite kopijo.",
                         ) === "IZBRIŠI"
                       ) {
-                        set(await reset());
+                        set(await reset(g.revision));
+                        setReport("");
+                        await chrome.storage.session.clear();
                         notify("Garaža je prazna.");
                       }
                     }}

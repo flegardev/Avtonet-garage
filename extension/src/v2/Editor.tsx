@@ -1,6 +1,13 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { parseAmount } from "./intel";
 import { listingIdentity } from "./identity";
+import {
+  suggestions,
+  templateOf,
+  templateValues,
+  reusable,
+  type Template,
+} from "./manual";
 import { X } from "lucide-react";
 import { vehicleSchema, type Vehicle, type Garage } from "./store";
 export const stages = [
@@ -48,11 +55,15 @@ const specs = {
   acceleration: "0–100 km/h (s)",
   service: "Servisna dokumentacija",
 };
-export function download(data: string) {
+export function download(data: string, format: "json" | "csv" = "json") {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+  a.href = URL.createObjectURL(
+    new Blob([data], {
+      type: format === "csv" ? "text/csv;charset=utf-8" : "application/json",
+    }),
+  );
   a.download =
-    "AvtoNetGaraza-" + new Date().toISOString().slice(0, 10) + ".json";
+    "AvtoNetGaraza-" + new Date().toISOString().slice(0, 10) + "." + format;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
@@ -78,14 +89,102 @@ export default function Editor({
   close,
   save,
   remove,
+  seed,
+  templates,
 }: {
   v?: Vehicle;
   g: Garage;
   close: () => void;
   save: (v: Vehicle) => Promise<void>;
   remove: () => Promise<void>;
+  seed?: Template;
+  templates: (next: Template[]) => Promise<void>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const [make, setMake] = useState(v?.make || seed?.make || "");
+  const choices = useMemo(
+    () => suggestions(g.vehicles, make),
+    [g.vehicles, make],
+  );
+  const [draft, setDraft] = useState<Record<string, string>>();
+  const [hint, say] = useState("");
+  const names = g.settings.templates || [];
+  const dirty = useRef(false),
+    restored = useRef(false);
+  const draftKey = useMemo(() => {
+    const scope = sessionStorage.getItem("garageScope") || crypto.randomUUID();
+    sessionStorage.setItem("garageScope", scope);
+    return "manual:" + scope;
+  }, []);
+  function fill(values: Record<string, string>) {
+    for (const [k, val] of Object.entries(values)) {
+      const input = form.current?.elements.namedItem(k);
+      if (
+        (input instanceof HTMLInputElement ||
+          input instanceof HTMLTextAreaElement ||
+          input instanceof HTMLSelectElement) &&
+        input.type !== "file" &&
+        typeof val === "string"
+      )
+        input.value = val;
+    }
+    setMake(values.make || "");
+    dirty.current = true;
+  }
+  useEffect(() => {
+    if (v) return;
+    if (seed) fill(templateValues(seed));
+    void chrome.storage.session
+      .get(draftKey)
+      .then((data) => {
+        if (data[draftKey]) setDraft(data[draftKey] as Record<string, string>);
+      })
+      .catch(() => say("Shramba osnutkov ni na voljo."));
+  }, [draftKey, seed, v]);
+  const read = () => new FormData(form.current!);
+  async function saveDraft() {
+    try {
+      const data = Object.fromEntries(
+        [...read()].filter(([, value]) => typeof value === "string"),
+      ) as Record<string, string>;
+      await chrome.storage.session.set({ [draftKey]: data });
+      restored.current = true;
+      setDraft(data);
+      say(
+        "Osnutek brez slike je shranjen za ta zavihek do zaprtja brskalnika.",
+      );
+    } catch {
+      setError("Osnutka ni mogoče shraniti. Kopirajte pomembne podatke.");
+    }
+  }
+  async function remember() {
+    const data = read();
+    const get = (k: string) => String(data.get(k) || "").trim();
+    const label = prompt(
+      "Ime predloge za znamko, model in tehnične podatke",
+      [get("make"), get("model")].join(" ").trim(),
+    )?.trim();
+    if (!label) return;
+    if (names.some((x) => x.name === label)) {
+      setError("Ime predloge je že uporabljeno.");
+      return;
+    }
+    const newEntry = templateOf(
+      label,
+      get("make"),
+      get("model"),
+      Object.fromEntries(reusable.map((k) => [k, get(k)])),
+    );
+    try {
+      await templates([...names, newEntry]);
+      say("Predloga je shranjena.");
+      setError("");
+    } catch {
+      setError("Predloge ni mogoče shraniti. Preverite druge odprte zavihke.");
+    }
+  }
+
   useEffect(() => {
     ref.current?.showModal();
   }, []);
@@ -94,6 +193,16 @@ export default function Editor({
   return (
     <dialog ref={ref} aria-labelledby="editTitle" onCancel={close}>
       <form
+        ref={form}
+        onInput={() => {
+          dirty.current = true;
+        }}
+        onKeyDown={(e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+            e.preventDefault();
+            if (!busy) e.currentTarget.requestSubmit();
+          }
+        }}
         onSubmit={async (e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
@@ -163,6 +272,8 @@ export default function Editor({
             if (!data.success || !data.data.title)
               throw Error("Preverite naziv, zneske in povezavo na avto.net.");
             await save(data.data);
+            if (!v && draft && restored.current)
+              void chrome.storage.session.remove(draftKey);
           } catch (err) {
             setError(
               err instanceof Error ? err.message : "Shranjevanje ni uspelo.",
@@ -187,6 +298,84 @@ export default function Editor({
             Vnesite lastne podatke ali podatke, za katere imate dovoljenje.
             Povezave ne odpiramo samodejno.
           </p>
+          {!v && (
+            <div className="row shortcuts">
+              {!!names.length && (
+                <select
+                  aria-label="Uporabi predlogo"
+                  value=""
+                  onChange={(e) => {
+                    const t = names[Number(e.target.value)];
+                    if (
+                      t &&
+                      (!dirty.current ||
+                        confirm(
+                          "Zamenjam naziv, znamko, model in tehnične podatke?",
+                        ))
+                    ) {
+                      fill(templateValues(t));
+                      say("Preverite podatke iz predloge.");
+                    }
+                  }}
+                >
+                  <option disabled value="">
+                    Uporabi predlogo
+                  </option>
+                  {names.map((x, i) => (
+                    <option key={i} value={i}>
+                      {x.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button type="button" onClick={saveDraft}>
+                Shrani osnutek
+              </button>
+              {draft && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (
+                        !dirty.current ||
+                        confirm("Obnovim shranjeni osnutek namesto vnosa?")
+                      ) {
+                        fill(draft);
+                        restored.current = true;
+                        say(
+                          "Osnutek je obnovljen. Fotografijo dodajte posebej.",
+                        );
+                      }
+                    }}
+                  >
+                    Obnovi osnutek
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (confirm("Izbrišem osnutek?")) {
+                        await chrome.storage.session.remove(draftKey);
+                        setDraft(undefined);
+                        say("");
+                      }
+                    }}
+                  >
+                    Izbriši osnutek
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+          <datalist id="makes">
+            {choices.makes.map((x) => (
+              <option key={x} value={x} />
+            ))}
+          </datalist>
+          <datalist id="models">
+            {choices.models.map((x) => (
+              <option key={x} value={x} />
+            ))}
+          </datalist>
           <div className="fields">
             <label className="wide">
               Naziv vozila
@@ -204,7 +393,20 @@ export default function Editor({
               .map(([k, l]) => (
                 <label key={k}>
                   {l}
-                  <input name={k} defaultValue={String(v?.[k] ?? "")} />
+                  <input
+                    name={k}
+                    list={
+                      k === "make"
+                        ? "makes"
+                        : k === "model"
+                          ? "models"
+                          : undefined
+                    }
+                    onChange={
+                      k === "make" ? (e) => setMake(e.target.value) : undefined
+                    }
+                    defaultValue={String(v?.[k] ?? "")}
+                  />
                 </label>
               ))}
             {Object.entries({
@@ -325,7 +527,22 @@ export default function Editor({
                 .map(([k, l]) => (
                   <label key={k}>
                     {l}
-                    <input name={k} defaultValue={String(v?.[k] ?? "")} />
+                    <input
+                      name={k}
+                      list={
+                        k === "make"
+                          ? "makes"
+                          : k === "model"
+                            ? "models"
+                            : undefined
+                      }
+                      onChange={
+                        k === "make"
+                          ? (e) => setMake(e.target.value)
+                          : undefined
+                      }
+                      defaultValue={String(v?.[k] ?? "")}
+                    />
                   </label>
                 ))}
               <label>
@@ -361,6 +578,7 @@ export default function Editor({
           </details>
         </div>
         <footer>
+          {hint && <p role="status">{hint}</p>}
           {error && <p role="alert">{error}</p>}
           <div className="row">
             {v && (
@@ -375,11 +593,19 @@ export default function Editor({
                 Izbriši
               </button>
             )}
+            <button type="button" onClick={remember}>
+              Shrani predlogo
+            </button>
             <button type="button" className="end" onClick={close}>
               Prekliči
             </button>
-            <button className="primary" disabled={busy}>
-              Shrani vozilo
+            <button
+              className="primary"
+              title="Ctrl + Enter"
+              aria-keyshortcuts="Control+Enter Meta+Enter"
+              disabled={busy}
+            >
+              Shrani vozilo <kbd aria-hidden="true">Ctrl ↵</kbd>
             </button>
           </div>
         </footer>
