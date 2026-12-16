@@ -1,46 +1,19 @@
-# 🎓 AvtoNet Garage & Valuation — Beginner's Learning Guide
+# Prvi koraki v AvtoNetGaraži
 
-## What This Project Does
-**avtonet-garage** is an automotive marketplace aggregator, vehicle depreciation curve calculator, and digital garage maintenance tracker built with TypeScript and Zod schema validation.
+## Hiter vnos v različici 2.0
 
----
+V odprti garaži pritisnite N, vpišite naziv in pritisnite Ctrl + Enter. Za nadaljevanje po ponovnem nalaganju istega zavihka izberite »Shrani osnutek«. Fotografijo dodajte posebej. Osnutek ni trajna varnostna kopija. Za podobno vozilo uporabite predlogo ali gumb za podvajanje in preverite prenesene podatke.
 
-## 🗺️ Architecture Map
+Za več vozil označite kartice in izberite skupno prednost ali fazo. Zadnjo spremembo lahko razveljavite, dokler je na voljo gumb in se podatki niso spremenili. V nastavitvah prenesite predlogo CSV in vnesite le svoje ali dovoljene podatke. Uvoz dodaja zapise. CSV vsebuje tudi zapiske. Za celotno varnostno kopijo uporabite JSON.
 
-```
-VEHICLE DOMAIN & SCHEMAS
-  │  (src/types/vehicle.ts - Vehicle Attributes, Condition Grades, Listing Schemas)
-  ▼
-VALUATION & DEPRECIATION ENGINE
-  │  ├── Depreciation Curves (src/services/valuationEngine.ts)
-  │  ├── Condition & Mileage Adjusters
-  │  └── Deal Rating Classifier (GREAT_DEAL, FAIR_PRICE, OVERPRICED)
-  ▼
-GARAGE & MAINTENANCE HOOKS
-  │  ├── useGarage (src/hooks/useGarage.ts)
-  │  └── vehicleFormatters (src/utils/vehicleFormatters.ts)
-  ▼
-UNIT TEST & INVARIANT SUITE
-     (tests/valuationEngine.test.ts - Vitest Mathematical Precision & Pricing Invariants)
-```
 
----
+**Pred posodobitvijo** v obstoječi garaži izvozite varnostno kopijo in jo shranite na varno. Različica 2.0 je namenjena pregledu. Stare različice ne odstranjujte. Razvojno različico preizkusite v ločenem profilu.
 
-## 🎯 Core Files to Study First (Recommended Learning Order)
-
-1. [`src/services/valuationEngine.ts`](file:///C:/Users/tinif/repos/avtonet-garage/src/services/valuationEngine.ts)
-   - **Why study first**: Teaches multi-factor automotive valuation mathematics, depreciation curve compounding, and deal rating classification.
-2. [`src/types/vehicle.ts`](file:///C:/Users/tinif/repos/avtonet-garage/src/types/vehicle.ts)
-   - **Why study next**: Shows how Zod defines strict validation rules for automotive listings, fuel types, transmission types, and mileage ranges.
-3. [`tests/valuationEngine.test.ts`](file:///C:/Users/tinif/repos/avtonet-garage/tests/valuationEngine.test.ts)
-   - **Why study third**: Demonstrates comprehensive test coverage for financial valuation engines.
-
----
-
-## 🛠️ How to Run & Verify
-
-```bash
-npm test
-npm run typecheck
-npm run build
-```
+1. Kliknite ikono razširitve in izberite **Dodaj vozilo**. Vnesite naziv in podatke, ki jih smete uporabiti. Znesek lahko zapišete kot 12.500,50. Povezava do oglasa je neobvezna. Razširitev ne bere strani in ne osvežuje cen.
+2. V **Moj izbor** odprite **Uredi mape**. S svinčnikom dopolnite podatke, z zvezdico označite priljubljeno vozilo. Potrditvena polja omogočajo skupinsko premikanje in arhiviranje. Arhiv poiščite v izbirniku aktivnega izbora.
+3. Izberite **Primerjaj** pri dveh do štirih vozilih. V **Primerjava** preverite razlike in manjkajoče podatke. Pred tiskanjem preglejte zasebne zapiske.
+4. Odprite **Zgodovina cen** in izberite vozilo. Vnesite novo ceno ali cilj. Premaknite drsnik za ogled prejšnjih zneskov. Obvestila nastanejo ob vnosu. Zadnja zapisana cena je lahko zastarela.
+5. V **Pametni svetovalec** preverite manjkajoče podatke. Oznaka popolnosti meri izpolnjenost zapisa. Potrdila, račune in dejansko stanje preverite ločeno. V stranski plošči izberite shranjeno vozilo in dodajte hitre zapiske.
+6. V **Pregled vozila** zabeležite ugotovitve, stroške popravil in osnutek sporočila. Sporočilo pošljete sami. V **Stroški lastništva** vnesite lastne predpostavke in shranite izračun.
+7. V **Moja garaža** označite nakup. Dodajte znesek in datum nakupa kot zapis vrste Nakup. Vnesite servisne roke in izdatke. [Podrobnejša navodila](docs/v2/BUYER_TOOLS.md) pojasnjujejo tudi financiranje.
+8. V **Nastavitve** lahko spremenite temo, vključite beleženje ogledov v garaži in izvozite vse podatke. Uvoz ohrani že shranjena vozila. Kopija vsebuje zasebne podatke in ni šifrirana. Pred ponastavitvijo preverite kopijo v ločenem profilu.

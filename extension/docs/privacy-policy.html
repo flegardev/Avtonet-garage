@@ -1,127 +1,82 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="sl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AvtoNetGaraza Privacy Policy</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AvtoNetGaraža · Zasebnost</title>
   <style>
-    :root {
-      --bg: #0b1220;
-      --panel: #121b2d;
-      --text: #eef2f7;
-      --muted: #b9c4d3;
-      --accent: #f47920;
-      --line: rgba(255,255,255,0.1);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "Segoe UI", Arial, sans-serif;
-      background:
-        radial-gradient(circle at top left, rgba(244,121,32,0.18), transparent 28%),
-        linear-gradient(180deg, #0b1220, #0f1729);
-      color: var(--text);
-      line-height: 1.6;
-    }
-    .wrap {
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 48px 20px 72px;
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      padding: 32px;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
-    }
-    h1, h2 { line-height: 1.15; margin: 0 0 16px; }
-    h1 { font-size: 40px; color: #ff9b4a; letter-spacing: -0.04em; }
-    h2 { font-size: 22px; margin-top: 28px; }
-    p, li { color: var(--muted); font-size: 16px; }
-    ul { padding-left: 22px; }
-    a { color: #ffb171; }
-    code { color: #eef2f7; }
-    .eyebrow {
-      display: inline-block;
-      padding: 6px 10px;
-      border-radius: 999px;
-      border: 1px solid rgba(244,121,32,0.35);
-      background: rgba(244,121,32,0.12);
-      color: #ffb171;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      margin-bottom: 16px;
-    }
+    :root { color-scheme: light dark; --accent: #a63e00; }
+    @media(prefers-color-scheme: dark) { :root { --accent: #ffa659; } }
+    main { max-width: 46rem; margin: auto; padding: 3rem 1rem; font: 1.1rem/1.65 system-ui, sans-serif; }
+    h1 { font-size: clamp(1.7rem, 5vw, 2.3rem); color: var(--accent); }
+    h2 { font-size: 1.3rem; margin-top: 2rem; }
   </style>
 </head>
-<body>
-  <main class="wrap">
-    <section class="card">
-      <div class="eyebrow">Chrome Extension Privacy Policy</div>
-      <h1>AvtoNetGaraza</h1>
-      <p>Last updated: April 11, 2026</p>
-      <p>AvtoNetGaraza is a Chrome extension for saving vehicle listings from avto.net, monitoring price changes, and showing notifications about saved listings.</p>
-
-      <h2>What data the extension accesses</h2>
-      <p>The extension only works on avto.net pages selected in the extension manifest.</p>
-      <p>When you choose to save a vehicle listing, the extension may access and store:</p>
-      <ul>
-        <li>listing title</li>
-        <li>listing URL</li>
-        <li>listing price and detected price changes</li>
-        <li>listing status, such as active, sold, or removed</li>
-        <li>listing images</li>
-        <li>listing description and vehicle specifications shown on the page</li>
-        <li>seller information shown on the listing page</li>
-        <li>folders, settings, and notification history created inside the extension</li>
-      </ul>
-
-      <h2>How data is used</h2>
-      <p>The data is used only to provide the extension's core features:</p>
-      <ul>
-        <li>saving vehicle listings into your local garage</li>
-        <li>organizing saved vehicles into folders</li>
-        <li>checking saved avto.net listings for price or status changes</li>
-        <li>showing local Chrome notifications about relevant changes</li>
-      </ul>
-
-      <h2>Storage and transfer</h2>
-      <ul>
-        <li>Data is stored locally in your browser using <code>chrome.storage.local</code>.</li>
-        <li>The extension does not require account creation or sign-in.</li>
-        <li>The extension does not sell user data.</li>
-        <li>The extension does not transfer user data to third parties for advertising or marketing.</li>
-        <li>The extension does not use user data for creditworthiness, lending, or data brokerage purposes.</li>
-      </ul>
-
-      <h2>Network access</h2>
-      <p>The extension may request pages from avto.net in order to check saved listings for updates. This access is limited to the extension's declared host permissions for <code>*://*.avto.net/*</code>.</p>
-      <p>The extension does not load remote code. All executable code is packaged with the extension.</p>
-
-      <h2>Notifications</h2>
-      <p>If notifications are enabled, the extension may show local browser notifications when:</p>
-      <ul>
-        <li>a saved listing price changes</li>
-        <li>a saved listing is marked sold</li>
-        <li>a saved listing is removed</li>
-        <li>a vehicle is saved to the garage</li>
-      </ul>
-
-      <h2>Your choices</h2>
-      <ul>
-        <li>remove saved vehicles at any time</li>
-        <li>clear notifications inside the extension</li>
-        <li>disable notifications in the extension settings</li>
-        <li>export or clear local extension data from the extension settings</li>
-        <li>uninstall the extension to stop all future access and monitoring</li>
-      </ul>
-
-      <h2>Contact</h2>
-      <p>If you have questions about this privacy policy, contact the developer through the Chrome Web Store support channel listed for the extension.</p>
-    </section>
-  </main>
-</body>
-</html>
+<body><main>
+<h1>AvtoNetGaraža &#183; Zasebnost</h1>
+<p>FlegarDev &#183; 14. december 2026</p>
+<p>Spodnja pravila veljajo za preizkusno različico 2.0.0. Če uporabljate različico 1.2.0 iz spletne trgovine Chrome, preberite ločeni razdelek o različici 1.2.0 na koncu te strani.</p>
+<p>Chrome Web Store users of 1.2.0 can find the applicable policy under “AvtoNetGaraža 1.2.0” below. The 2.0.0 candidate policy applies only to the 2.0.0 build.</p>
+<h2>AvtoNetGaraža 2.0.0 &#183; Preizkusna različica</h2>
+<h2>Katere podatke uporablja razširitev?</h2>
+<p>V svoj izbor lahko vnesete podatke o vozilu, VIN, povezavo, opis, fotografijo in cene. Shranite lahko tudi priljubljena vozila, mape, oznake, zapiske, vprašanja za prodajalca, dokazila, preglede in ocene popravil. Dnevnik lastništva vključuje stroške, kilometre, datume in servisne opomnike. Razširitev hrani še vaše nastavitve, predloge vozil, izbor za primerjavo in obvestila. V starejših zapisih ali varnostnih kopijah so lahko tudi kontaktni podatki prodajalca in naslovi slik.</p>
+<p>Podatki so namenjeni organizaciji nakupa, primerjavi, izračunu stroškov in spremljanju lastništva. Če vklopite beleženje ogledov, se shrani čas ogleda vozila v razširitvi. Razširitev ne bere zgodovine brskalnika.</p>
+<h2>Kje so podatki?</h2>
+<p>Podatki ostanejo v lokalnem profilu brskalnika v chrome.storage.local. Za hiter prikaz razširitev shrani tudi povzetek z do tremi nazadnje dodanimi vozili, njihovimi oznakami, nazivi in cenami, številom vozil in izbranih primerjav, temo ter podatkom o neprebranih obvestilih ali datumu zadnjega vnosa. Vsakdo z dostopom do profila lahko vidi shranjene podatke.</p>
+<p>Če pri dodajanju novega vozila izrecno shranite osnutek, se ta za posamezen zavihek začasno shrani v chrome.storage.session. Lahko vsebuje zasebne zapiske. Fotografija se v osnutek ne shrani. S ponastavitvijo izbrišete tudi osnutke. Ko se seja brskalnika konča, osnutki niso več na voljo. Izvoz vključuje le shranjene zapise.</p>
+<p>Razširitev ne zahteva računa. Ne prodaja podatkov, ne uporablja analitike in jih ne pošilja razvijalcu. Oglasov ne bere in ne osvežuje v ozadju. Stare povezave do slik se ne nalagajo. Opozorila so vidna v razširitvi. Pri odpiranju zunanje povezave v brskalniku veljajo pravila ciljnega spletnega mesta.</p>
+<h2>Kako upravljate podatke?</h2>
+<p>V nastavitvah lahko izvozite celotno varnostno kopijo JSON ali izbrane podatke vseh vozil v CSV. Datoteka CSV vsebuje tudi vaše zapiske za nakup. Preden jo delite z drugimi, preverite vsebino in odstranite zasebne podatke. Uvoz datotek poteka lokalno. Odprite samo datoteke iz zaupanja vrednih virov. Zapisi ostanejo v profilu do izbrisa, ponastavitve ali odstranitve razširitve. Izbris vozila ne odstrani nujno preteklih obvestil. Za odstranitev vseh zapisov uporabite ponastavitev.</p>
+<p>Izvoz ni šifriran. Hranite ga na varnem. Ponastavitev ne izbriše prenesenih datotek, natisnjenih primerjav ali besedila, ki ga kopirate v odložišče. Sporočila prodajalcu pošljete sami.</p>
+<h2>Vprašanja</h2>
+<p>Obrnite se na FlegarDev prek podpore za AvtoNetGaraža v spletni trgovini Chrome. Sporočilu ne prilagajte zasebnih zapisov ali varnostne kopije.</p>
+<h2>AvtoNetGaraža 1.2.0 &#183; Chrome Web Store</h2>
+<p>The original English policy below applies while you use version 1.2.0. It is reproduced from the 1.2.0 repository as of 14 December 2026, including the original revision date and historical note. The candidate policy above does not change the behavior of your installed version.</p>
+<h1>Privacy Policy for AvtoNetGaraza</h1>
+<p>Last updated: April 11, 2026</p>
+<p>AvtoNetGaraza is a Chrome extension for saving vehicle listings from avto.net, monitoring price changes, and showing notifications about saved listings.</p>
+<h2>What data the extension accesses</h2>
+<p>The extension only works on <code>avto.net</code> pages selected in the extension manifest.</p>
+<p>When you choose to save a vehicle listing, the extension may access and store:</p>
+<ul><li>listing title</li>
+<li>listing URL</li>
+<li>listing price and detected price changes</li>
+<li>listing status, such as active, sold, or removed</li>
+<li>listing images</li>
+<li>listing description and vehicle specifications shown on the page</li>
+<li>seller information shown on the listing page</li>
+<li>folders, settings, and notification history created inside the extension</li>
+<li>personal buying notes, checklist selections, manual ownership expenses and service dates</li>
+</ul><h2>How data is used</h2>
+<p>The data is used only to provide the extension&#39;s core features:</p>
+<ul><li>saving vehicle listings into your local garage</li>
+<li>organizing saved vehicles into folders</li>
+<li>checking saved avto.net listings for price or status changes</li>
+<li>showing local Chrome notifications about relevant changes</li>
+</ul><h2>Storage and transfer</h2>
+<ul><li>Data is stored locally in your browser using <code>chrome.storage.local</code>.</li>
+<li>The extension does not require account creation or sign-in.</li>
+<li>The extension does not sell user data.</li>
+<li>The extension does not transfer user data to third parties for advertising or marketing.</li>
+<li>The extension does not use user data for creditworthiness, lending, or data brokerage purposes.</li>
+</ul><h2>Network access</h2>
+<p>The extension may request pages from <code>avto.net</code> in order to check saved listings for updates. This access is limited to the extension&#39;s declared host permissions for <code>*://*.avto.net/*</code>.</p>
+<p>The extension does not load remote code. All executable code is packaged with the extension.</p>
+<h2>Notifications</h2>
+<p>If notifications are enabled, the extension may show local browser notifications when:</p>
+<ul><li>a saved listing price changes</li>
+<li>a saved listing is marked sold</li>
+<li>a saved listing is removed</li>
+<li>a vehicle is saved to the garage</li>
+</ul><h2>Your choices</h2>
+<p>You can:</p>
+<ul><li>remove saved vehicles at any time</li>
+<li>clear notifications inside the extension</li>
+<li>disable notifications in the extension settings</li>
+<li>export or clear local extension data from the extension settings</li>
+<li>uninstall the extension to stop all future access and monitoring</li>
+</ul><h2>Contact</h2>
+<p>If you have questions about this privacy policy, contact the developer through the Chrome Web Store support channel listed for the extension.</p>
+<h2>Candidate 1.1.0</h2>
+<p>Ownership notes, expenses and service dates are stored locally under ag_ownership and included in JSON export. Listing checks access saved avto.net URLs; image requests may reach the original image hosts. No valuation data service or tracking backend is added.</p>
+</main></body></html>

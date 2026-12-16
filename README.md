@@ -1,58 +1,41 @@
-# AvtoNetGaraža
+# AvtoNetGaraža 2.0.0 · FlegarDev
 
-Save avto.net listings, organize folders, follow price/status changes, compare saved vehicles, and record ownership expenses and the next service date.
+A local Slovenian workspace for choosing, inspecting and owning a vehicle. Save your own records, compare two to four vehicles, prepare seller questions and estimate the costs of ownership.
 
-[Chrome Web Store](https://chromewebstore.google.com/detail/fgpcanlkfjelbccblfpgmobgfmahpiia) · [Repository](https://github.com/flegardev/Avtonet-garage)
+**Review candidate.** The [Store product](https://chromewebstore.google.com/detail/fgpcanlkfjelbccblfpgmobgfmahpiia) showed 1.2.0 on 14 December 2026. Version 2.0 removes direct Avto.net capture, website overlays, automated monitoring and remote images. Enter independent or authorized information manually. See the [operator access decision](docs/v2/MARKETPLACE_ANALYSIS.md) and [release gates](docs/v2/RELEASE_REPORT.md).
 
-## Release status
+![Synthetic garage in dark mode](docs/v2/phase2/promo/workspace.png)
 
-Candidate **1.2.0** is in [main](https://github.com/flegardev/Avtonet-garage/pull/6). The last version independently retrieved from Google's update service was **1.0.4**. Store submission and publication of **1.2.0** remain unverified. See the [release notes](CHANGELOG.md).
-
-The complete extension is in **`extension/`**. The TypeScript modules in `src/` are retained separately and are not the extension entry point. Full historical source was recovered from PR #1, rather than replacing the product with the incomplete module library.
+[Slovenska navodila](BEGINNER_GUIDE.md) · [Buyer tools](docs/v2/BUYER_TOOLS.md) · [Privacy](extension/PRIVACY.md) · [Backup and migration](docs/v2/DATA_MIGRATION.md) · [Comparison](docs/v2/phase2/promo/comparison.png)
 
 ## Development
 
-Use Node.js 24 and npm.
+Use Node.js 24, npm and Python 3.9+ for the independent archive verifier. The only dependency installation is inside extension. Root npm scripts forward to it.
 
 ```sh
 cd extension
 npm ci
+npm audit --audit-level=high
 npm run validate
 npx playwright install chromium
 npm run test:extension
 npm run package
+python scripts/verify-package.py
 ```
 
-## Load unpacked
+For watch builds use npm run dev. Use npx prettier --check src/v2 for formatting. Load extension/dist via chrome://extensions in developer mode in a disposable profile. A ZIP must be extracted first. Never remove the Store version to try a developer build. Back up existing data using the old version before any update. No service, API key or account is required.
 
-Build first, then choose `extension/dist` in Chrome → Extensions → Developer mode → Load unpacked. Test with a separate profile. Production upgrades must go to the existing Store item; a different unpacked path can have a different extension ID.
+## Phase II review
 
-## Architecture and data
+Start with the [independent audit](docs/v2/INDEPENDENT_AUDIT.md), [release decision](docs/v2/RELEASE_REPORT.md), [published-version assessment](docs/v2/PUBLISHED_REVIEW.md), [domain checks](docs/v2/DOMAIN_REVIEW.md) and [five-person protocol](docs/v2/USABILITY.md). The [synthetic provider](docs/integration/ARCHITECTURE.md) is test-only. [Partnership drafts](docs/partnership/README.md) remain unsent.
 
-Webpack bundles React popup, content scripts and the MV3 monitoring worker. parse5 parses listing HTML without browser DOM globals. Cross-context Web Locks serialize garage updates. Published `ag_vehicles`, `ag_folders`, `ag_settings` and `ag_notifications` keys are retained; ownership uses a new `ag_ownership` key and is included in export.
+Use N to start a new record and Ctrl+Enter to save. Save a draft explicitly to keep it through a reload in that tab. Templates and cloning reuse specifications. CSV exchanges selected fields. JSON is the full backup.
 
-## Privacy and permissions
+## Review guide
 
-Runtime permissions are unchanged from the recovered published manifest. No analytics backend or remote executable code is added. See [privacy policy](extension/PRIVACY.md). Exports contain private local records; share them only intentionally.
+- [Scope](docs/v2/PRODUCT_REQUIREMENTS.md), [implementation tracker](docs/v2/IMPLEMENTATION_TRACKER.md), [architecture](docs/v2/ARCHITECTURE.md) and [design system](docs/v2/DESIGN_SYSTEM.md)
+- [Repository audit](docs/v2/AUDIT.md), [competitors](docs/v2/COMPETITOR_ANALYSIS.md), [security](docs/v2/SECURITY_REVIEW.md) and [permissions](extension/PERMISSIONS_JUSTIFICATION.md)
+- [Tests](docs/v2/TEST_REPORT.md), [performance](docs/v2/PERFORMANCE_REPORT.md), [visual QA](docs/v2/VISUAL_QA_REPORT.md) and [limits](docs/v2/KNOWN_LIMITATIONS.md)
+- [Draft Store material](docs/v2/STORE_MATERIALS.md) and [change history](CHANGELOG.md)
 
-## Limitations
-
-The local heuristic advisor is an estimate, not a market valuation or inspection. Monitoring depends on avto.net markup and availability. A service reminder appears in the garage, without push notifications. No new marketplace integration or maintenance provider is implied.
-
-## Verification
-
-Automated tests cover actual extension registration, real Chrome storage, legacy-shaped records, restart persistence, user controls and error states. UI fixtures use synthetic, visibly identified sample records. They do not represent the developer’s browsing activity or real car offers. Full live-site playback and all marketplace variants remain manual release checks. Store review/publication are separate from green CI.
-
-## Screenshots
-
-Test fixtures only; these screenshots do not represent real user activity.
-
-![avtonet test fixture](docs/screenshots/avtonet-after.png)
-
-![avtonet test fixture](docs/screenshots/avtonet-ownership-after.png)
-
-## Flagship redesign candidate 1.2.0
-
-A private shortlist for your next car. Full-tab garage; compact launcher; highlighted comparison differences and asking-price gaps; personal buying notes and checklist; validated merge-only backup recovery.
-
-[Product and release limits](docs/flagship/PRODUCT.md) · [Research](docs/flagship/RESEARCH.md) · [Store material draft](docs/flagship/STORE_MATERIALS.md).
+Historical docs/flagship and docs/screenshots describe earlier builds. The release-specific evidence lives under docs/v2.

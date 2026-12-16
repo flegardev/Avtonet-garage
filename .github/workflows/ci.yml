@@ -9,9 +9,12 @@ concurrency:
   group: quality-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  quality:
+  extension:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: extension
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -20,35 +23,31 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - run: npm audit --audit-level=high
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-
-  extension:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: extension
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
-        with:
-          node-version: 24
-          cache: npm
           cache-dependency-path: extension/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
       - run: npm audit --audit-level=high
       - run: npm run validate
-      - run: npm run test:extension
-      - run: npm run package
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise extracted candidate
+        run: |
+          node scripts/package-extension.mjs
+          python3 scripts/verify-package.py
+          python3 -m zipfile -e dist/avtonet-garaza-2.0.0.zip output/packed
+          node scripts/browser.mjs output/packed
+          node scripts/phase2.mjs output/packed
+      - name: Compare tested build with rebuilt package
+        run: |
+          node scripts/package-extension.mjs
+          python3 scripts/verify-package.py
+          cp dist/*.zip.sha256 "$RUNNER_TEMP/tested.sha256"
+          npm run package
+          python3 scripts/verify-package.py
+          cd dist
+          sha256sum --check "$RUNNER_TEMP/tested.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verified-extension-candidate
+          if-no-files-found: error
           path: |
             extension/dist/*.zip
-            extension/output/playwright/*.png
+            extension/dist/*.zip.sha256

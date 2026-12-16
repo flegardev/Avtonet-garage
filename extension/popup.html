@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="sl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AvtoNetGaraža · FlegarDev</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #14171b;
+        --panel: #20242a;
+        --line: #393f47;
+        --ink: #f7f8fa;
+        --muted: #b6bfca;
+        --accent: #ff9855;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+        --bg: #f4f6f7;
+        --panel: #fff;
+        --line: #d6dbe0;
+        --ink: #182028;
+        --muted: #526272;
+        --accent: #9e3f00;
+      }
+      body {
+        margin: 0;
+        width: 380px;
+        color: var(--ink);
+        background: var(--bg);
+        font:
+          14px/1.45 "Segoe UI",
+          sans-serif;
+      }
+      main {
+        padding: 20px;
+      }
+      header,
+      .pair,
+      .recent,
+      #open {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      h1 {
+        font-size: 21px;
+        margin: 0;
+        letter-spacing: -0.7px;
+      }
+      h1 span {
+        color: var(--accent);
+      }
+      #count {
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+      }
+      button {
+        cursor: pointer;
+        min-height: 40px;
+        border-radius: 9px;
+        border: 1px solid var(--line);
+        font:
+          600 14px "Segoe UI",
+          sans-serif;
+        color: inherit;
+        background: var(--panel);
+        padding: 10px 12px;
+      }
+      button:hover {
+        border-color: var(--accent);
+      }
+      button:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      #open {
+        width: 100%;
+        margin: 18px 0 9px;
+        background: #ff9049;
+        color: #241609;
+        font-size: 16px;
+        border: 0;
+        padding: 13px 15px;
+      }
+      .pair button {
+        flex: 1;
+      }
+      h2 {
+        font-size: 12px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 22px 0 5px;
+      }
+      .recent,
+      #activity {
+        width: 100%;
+        border: 0;
+        background: none;
+        text-align: left;
+        border-radius: 0;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .recent b {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .recent span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #activity {
+        color: var(--muted);
+        border: 0;
+        margin: 3px 0 10px;
+        font-weight: 400;
+      }
+      .recent:hover,
+      #activity:hover {
+        color: var(--accent);
+      }
+      #status {
+        color: var(--muted);
+        margin-top: 10px;
+      }
+      #status:empty {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main aria-busy="true">
+      <header>
+        <h1>AvtoNet<span>Garaža</span></h1>
+        <span id="count"></span>
+      </header>
+      <button id="open" data-route="0">
+        Odpri garažo <span aria-hidden="true">↗</span>
+      </button>
+      <div class="pair">
+        <button data-route="1/new">
+          <span aria-hidden="true">＋ </span>Dodaj vozilo</button
+        ><button id="panel">Stranska plošča</button>
+      </div>
+      <h2>Nazadnje dodano</h2>
+      <div id="recent"></div>
+      <div role="status" id="status">Nalagam pregled …</div>
+      <button id="activity" data-route="8">Obvestila</button>
+      <div class="pair">
+        <button id="compare" data-route="2">Primerjava</button
+        ><button data-route="9">Nastavitve</button>
+      </div>
+    </main>
+    <script type="module" src="/src/v2/launcher.ts"></script>
+  </body>
+</html>
