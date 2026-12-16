@@ -27,3 +27,7 @@ Pending human gates are listed in [release report](RELEASE_REPORT.md). Marketpla
 | Integration | Synthetic contracts, published product review, partnership materials | docs/integration, docs/partnership, PUBLISHED_REVIEW |
 
 Boundary agreed before development. No website access by the candidate, no sent proposals and no change to the Store item. Preserve old package for direct comparison.
+
+## Phase II handoff
+
+The four parallel scopes are integrated. See [audit](INDEPENDENT_AUDIT.md), [profile](PERFORMANCE_REPORT.md), [tests](TEST_REPORT.md), [authorization](../integration/ACTIVATION_CHECKLIST.md) and [draft proposal](../partnership/README.md). Publication remains on hold per [release report](RELEASE_REPORT.md).

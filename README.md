@@ -4,9 +4,9 @@ A local Slovenian workspace for choosing, inspecting and owning a vehicle. Save 
 
 **Review candidate.** The [Store product](https://chromewebstore.google.com/detail/fgpcanlkfjelbccblfpgmobgfmahpiia) showed 1.2.0 on 14 December 2026. Version 2.0 removes direct Avto.net capture, website overlays, automated monitoring and remote images. Enter independent or authorized information manually. See the [operator access decision](docs/v2/MARKETPLACE_ANALYSIS.md) and [release gates](docs/v2/RELEASE_REPORT.md).
 
-![Synthetic garage in dark mode](docs/v2/screenshots/workspace.png)
+![Synthetic garage in dark mode](docs/v2/phase2/promo/workspace.png)
 
-[Slovenska navodila](BEGINNER_GUIDE.md) · [Buyer tools](docs/v2/BUYER_TOOLS.md) · [Privacy](extension/PRIVACY.md) · [Backup and migration](docs/v2/DATA_MIGRATION.md) · [Comparison](docs/v2/screenshots/comparison.png)
+[Slovenska navodila](BEGINNER_GUIDE.md) · [Buyer tools](docs/v2/BUYER_TOOLS.md) · [Privacy](extension/PRIVACY.md) · [Backup and migration](docs/v2/DATA_MIGRATION.md) · [Comparison](docs/v2/phase2/promo/comparison.png)
 
 ## Development
 
@@ -24,6 +24,12 @@ python scripts/verify-package.py
 ```
 
 For watch builds use npm run dev. Use npx prettier --check src/v2 for formatting. Load extension/dist via chrome://extensions in developer mode in a disposable profile. A ZIP must be extracted first. Never remove the Store version to try a developer build. Back up existing data using the old version before any update. No service, API key or account is required.
+
+## Phase II review
+
+Start with the [independent audit](docs/v2/INDEPENDENT_AUDIT.md), [release decision](docs/v2/RELEASE_REPORT.md), [published-version assessment](docs/v2/PUBLISHED_REVIEW.md), [domain checks](docs/v2/DOMAIN_REVIEW.md) and [five-person protocol](docs/v2/USABILITY.md). The [synthetic provider](docs/integration/ARCHITECTURE.md) is test-only. [Partnership drafts](docs/partnership/README.md) remain unsent.
+
+Use N to start a new record and Ctrl+Enter to save. Save a draft explicitly to keep it through a reload in that tab. Templates and cloning reuse specifications. CSV exchanges selected fields. JSON is the full backup.
 
 ## Review guide
 

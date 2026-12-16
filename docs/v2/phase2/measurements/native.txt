@@ -1,0 +1,4 @@
+browser 148.0.7778.96
+popup true [ 'POPUP', 'TAB' ]
+view { width: 380, height: 372, ready: 'false', buttons: 6 }
+panel [ 'SIDE_PANEL', 'TAB' ]

@@ -42,3 +42,13 @@ This is an unpacked-path upgrade rehearsal using one synthetic vehicle. It does 
 ### Additional historical trials
 
 The same upgrade script passed the full three-session sequence on local source builds of 1.0.4 (PR #1 head dce47bd) and 1.1.0 (tag v1.1.0-rc.2). These were built with the recovered 1.2.0 Webpack toolchain. The fixture deliberately included all five domains, including fields that the earlier UI did not create. These trials verify storage retention across the version transition. They are not binary comparisons to older Store releases.
+
+## Phase II confirmation
+
+All three source versions passed again against the extracted Phase II ZIP. Nine sessions included seeding, an edit after replacement, then a cold reopen. All checks used isolated offline profiles. The old records are never migrated merely by opening the popup.
+
+Each successful write now includes a fresh ag_revision and a derived ag_launcher in the same batch. A revisioned batch missing any original domain or a supported schema blocks normal work. Revisionless historic profiles still permit absent domains. Earlier partial writes cannot always be distinguished from historic defaults. Corrupt state exports a recovery envelope with the readable original domain keys instead of an empty garage. Keep it private and repair a separate copy before normal import. The derived summary and transient draft are excluded from normal backups.
+
+A reset checks the displayed revision. Vehicle deletion checks the original ownership snapshot. Bulk edits check the target fields, and a conflicting save leaves the editor open for copying. The workspace validates the change event collection against freshly read metadata. A revision mismatch triggers a full read. Writes always reload the full state under the lock. JSON restore into existing records keeps local duplicates and merges missing entries. CSV is a bounded flat import. Review the added/skipped report. A session draft survives reload in its tab only and is cleared by reset or session end.
+
+Regression coverage includes a rejected storage batch, partial revision, stale reset, duplicate tracking parameters, partial settings restore, preserved historical observations after clearing a price, exact cent thresholds, malformed thumbnail, a valid canvas image and 10,000 rows plus overflow. These fault simulations do not establish atomicity after power loss. Never retry by silently clearing existing data.

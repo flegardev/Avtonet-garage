@@ -4,7 +4,7 @@
 
 The [existing Store listing](https://chromewebstore.google.com/detail/fgpcanlkfjelbccblfpgmobgfmahpiia) showed 1.2.0, offered by FlegarTech. FlegarDev is the new developer branding in this candidate. Keep ID fgpcanlkfjelbccblfpgmobgfmahpiia. An unpacked development install receives a different identity.
 
-Verified package avtonet-garaza-2.0.0.zip, 114,862 bytes, 17 files, SHA-256 `0c05cefeac304f27ce76cc26e7631c7f205cae52ca851c827da2f08d856b97f2`. The [hosted build](https://github.com/flegardev/Avtonet-garage/actions/runs/49307070451) and Windows rebuild from the committed LF manifest produced identical archives. Two earlier Windows builds used a working copy with CRLF line endings in the manifest and produced 114,867 bytes. All other entries matched. Use the committed manifest and check the digest before testing.
+Phase II package avtonet-garaza-2.0.0.zip, 125,512 bytes, 18 entries, SHA-256 `83e237c15a308d952136e19aa34906efb35d9cfe3f177ac3de8dd26bf294a524`. Review the [audit](INDEPENDENT_AUDIT.md), [installed release risk](PUBLISHED_REVIEW.md), [partnership drafts](../partnership/README.md) and [participant protocol](USABILITY.md). The installed version needs a separate publisher decision. Cold startup missed the target by 12.9 ms. Five large collection trials reached the correct 10,000-vehicle state in a median 1.158 seconds with a slower upper tail. Keep the candidate in review pending performance acceptance and five independent usability sessions.
 
 ## Release gates
 

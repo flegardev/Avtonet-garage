@@ -23,6 +23,6 @@ Podatki ostanejo v lokalnem profilu brskalnika. Računa ne potrebujete. V nastav
 
 ## Posnetki za izbor
 
-[Izbor vozil](screenshots/workspace.png) · [Primerjava](screenshots/comparison.png) · [Cene](screenshots/prices.png) · [Stroški](screenshots/costs.png) · [Svetli prikaz](screenshots/light.png)
+[Izbor vozil](phase2/promo/workspace.png) · [Primerjava](phase2/promo/comparison.png) · [Cene](phase2/promo/prices.png) · [Stroški](phase2/promo/costs.png) · [Svetli prikaz](phase2/promo/light.png)
 
 Pred oddajo preverite zahtevane mere, razkritja o zasebnosti in besedilo sprememb. Prikazani primeri so izmišljeni. Ne spreminjajte obstoječega računa izdajatelja ali identitete izdelka.

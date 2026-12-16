@@ -1,19 +1,15 @@
-# Visual QA
+# Visual and interaction review
 
-The baseline journey captured seven 1.2.0 views. The final Playwright pass captured 21 candidate views. All vehicle records are synthetic. The icon in the long-title test is a deliberately supplied local upload fixture. No marketplace photo appears.
+The initial browser pass exposed a weak selected state at narrow widths, hidden shortcuts and competition for space in the editor footer. Subsequent builds added an orange selected edge, a system-color selected outline, wrapping footer and compact action controls, clearer editor boundaries and shortcut hints on wide screens. The dialog now focuses the vehicle name after opening. The final package was recaptured and visually inspected again. Dark graphite and light surfaces use the same structure. Illustration placeholders make no claims about vehicle shape or condition.
 
-| Surface | Before | 2.0 review |
-|---|---|---|
-| Launcher | [Old](screenshots/before-launcher.png) | [380 × 600](screenshots/launcher.png) |
-| Workspace | [Old](screenshots/before-workspace.png) | [Dark](screenshots/workspace.png) · [Light](screenshots/light.png) · [Empty](screenshots/empty.png) |
-| Vehicle | [Old](screenshots/before-detail.png) | [Editor](screenshots/detail.png) · [Long title and upload](screenshots/long-title.png) |
-| Organization | [Old](screenshots/before-folders.png) | [Folders](screenshots/folders.png) · [Grid](screenshots/shortlist.png) · [Rows](screenshots/table.png) · [390 px](screenshots/narrow.png) |
-| Comparison | [Old](screenshots/before-comparison.png) | [Desktop](screenshots/comparison.png) · [Narrow](screenshots/narrow-compare.png) |
-| Analysis | Previously embedded | [Prices](screenshots/prices.png) · [Advisor](screenshots/advisor.png) · [Side panel](screenshots/sidepanel.png) |
-| Buying and ownership | Previously part of detail | [Inspection](screenshots/inspection.png) · [Costs](screenshots/costs.png) · [Ownership](screenshots/ownership.png) |
-| Notifications | [Old](screenshots/before-notifications.png) | [Local changes](screenshots/notifications.png) |
-| Preferences | [Old](screenshots/before-settings.png) | [Settings](screenshots/settings.png) · [Recovery](screenshots/recovery.png) |
+| Capture | Inspection |
+|---|---|
+| [First use](phase2/screenshots/empty.png) · [Overview](phase2/screenshots/workspace.png) · [Light](phase2/screenshots/light.png) | Main action, metrics, current navigation, card separation and contrast across themes. Sparse dashboard intentionally leaves unused space. |
+| [Shortlist](phase2/screenshots/shortlist.png) · [Table](phase2/screenshots/table.png) · [Folders](phase2/screenshots/folders.png) · [Editor](phase2/screenshots/detail.png) | Search grouping, selection and editing actions, scrollable fields and fixed footer. |
+| [Comparison](phase2/screenshots/comparison.png) · [Advisor](phase2/screenshots/advisor.png) · [Price history](phase2/screenshots/prices.png) | Aligned repeated rows, grouped evidence, trend and target markers. Unknown values stay distinct from zero. |
+| [Inspection](phase2/screenshots/inspection.png) · [Costs](phase2/screenshots/costs.png) · [Garage and expenses](phase2/screenshots/ownership.png) | Inspection remains a long form. Check the cash-flow section separately from the top metrics. Expense history uses dated rows. |
+| [Notifications](phase2/screenshots/notifications.png) · [Settings](phase2/screenshots/settings.png) · [Recovery](phase2/screenshots/recovery.png) | Local activity, backup hierarchy and recovery copy action. Settings require scrolling for CSV and reset. |
+| [390px](phase2/screenshots/narrow.png) · [Comparison](phase2/screenshots/narrow-compare.png) · [Long title](phase2/screenshots/long-title.png) | Internal navigation and comparison scroll horizontally. No document-wide overflow. Confirm discoverability in human tests. |
+| [Popup](phase2/screenshots/launcher.png) · [Side panel](phase2/screenshots/sidepanel.png) | Page captures at 380px. Native contexts measured separately. The popup page capture includes extra viewport below its controls. |
 
-Contact-sheet inspection exposed the editor footer obscuring fields during scrolling. We separated the scrolling body, header and actions. The second pass used meaningful synthetic costs to check the expense distribution, returned to the top before page captures and checked the new vehicle summary in the side panel. A narrow table intentionally scrolls within its own region. The chart has a slider and textual observations.
-
-The captures show browser documents. Chrome's surrounding native UI is outside the captures. The short-lived loading state was not captured. Check long translated strings again if another language is added. Verify focus traversal with a screen reader and print preview at two to four columns before release.
+Captured at 1440×940, 390×844 and 380×600, with selected full-page images extending below the fold. Six [1280×800 promotional captures](phase2/promo) use fictional data. Keep store publication on hold. See [test limitations](TEST_REPORT.md).

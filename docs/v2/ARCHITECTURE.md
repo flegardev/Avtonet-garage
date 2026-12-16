@@ -1,10 +1,11 @@
 # Extension architecture
 
-The runtime lives in extension/src/v2. Two Vite HTML inputs share one React shell. The action opens popup.html, a tab uses popup.html?workspace=1 and sidepanel.html shows the local record beside a browser tab. Hash routes keep navigation within the extension. The manifest in extension/public has no worker, script injection or host access.
+The runtime lives in extension/src/v2. Three Vite inputs separate the action from the React workspace. The action opens popup.html with launcher.ts. A tab uses workspace.html and sidepanel.html shows the local record beside a browser tab. Old popup.html?workspace=1 routes redirect. The launcher reads a bounded ag_launcher summary and falls back to legacy keys when necessary. Only the workspace validates and writes the garage. Hash routes keep navigation within the extension. The manifest in extension/public has no worker, script injection or host access.
 
 | Boundary | Code | Responsibility |
 |---|---|---|
 | Entry | main.tsx, Garage.tsx, Editor.tsx | Navigation, settings, reactive reads, manual records, private JPEG conversion, shortlist and comparison selection |
+| Manual entry | manual.ts, Editor.tsx, csv.ts | Specification allowlist, 21 manually curated makes with model examples plus local history, tab drafts and lazy CSV exchange. Original factual list maintained with the source, without a third-party dataset. |
 | Data | store.ts | Zod validation without JIT, read-time migration, duplicate guards, lock, history, alerts and recovery |
 | Identity | identity.ts | Extract an unambiguous numeric Avto.net details ID and normalize a new link without making a request |
 | Evaluation | intel.ts, Intelligence.tsx | Slovenian signals, questions and completeness, observations, sample statistics and accessible history |

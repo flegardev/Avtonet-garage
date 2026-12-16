@@ -1,25 +1,31 @@
-# Local performance · 14 December 2026
+# Phase II profiling · 14 December 2026
 
-Windows, Node 26.13.1, Chrome for Testing 148.0.7778.96 headless, disposable profiles. Compared production builds from 79e0275 and 2.0.0 on the same host. Run node scripts/bench.mjs with the relevant unpacked directory from extension. Figures use wall-clock navigation to a visible first card followed by animation frame, including Playwright polling. Three reloads per size except one at 10,000. The 2.0 list exposes 24 records per page. The baseline mounted all records. These timings describe time to the initial usable list.
+**Cold startup improved but missed 201 ms and the 150 ms stretch goal.** The 1.2 and Phase I historical numbers of 201 and 331 ms each came from one first navigation. They were never repeated medians. The [raw observations](phase2/measurements) include slower trials and intermediate builds.
 
-| Synthetic records | 1.2 median ms | 2.0 median ms | Elements before / after | JS heap MB before / after |
-|---:|---:|---:|---:|---:|
-|10|198|124|444 / 772|7.1 / 12.1|
-|100|289|193|3,594 / 1,559|9.9 / 12.5|
-|1,000|815|325|35,094 / 1,559|15.7 / 6.1|
-|10,000|7,737|1,167|350,094 / 1,559|119.6 / 19.3|
+Windows build 26300, Ryzen 5 3600, Chrome for Testing 148.0.7778.96 headless, Node 26.13.1 and Playwright 1.61.0. From extension run node scripts/profile.mjs PATH LABEL 30 with an extracted package and a fresh output label. Every trial launches a disposable profile offline, opens chrome://extensions, then navigates to the popup document twice. Navigation start to the next animation frame after the button exists and aria-busy clears excludes process launch and native toolbar animation. The warm sample is the second navigation. The old 1.x button can precede data readiness. No cache purge or host load normalization. Nearest-rank p95 and population SD in milliseconds.
 
-Total emitted JS and CSS went from 466,849 to 337,903 bytes. First empty popup was slower, 201 to 331 ms. Median of the next three navigations was 43 to 37 ms. This measures a popup document in a tab. First navigation is sensitive to browser cache, antivirus and other activity. It excludes browser startup. The measured heap is a CDP sample after the final navigation without forcing GC. Small collections used more heap in 2.0.
+| Build and endpoint | n | Median | p95 | SD | Range |
+|---|---:|---:|---:|---:|---:|
+| 1.2 button cold |20|165.1|273.9|71.4|63.4–290.1|
+| Phase I cold |20|249.4|494.1|98.0|171.6–585.4|
+| Final cold |30|213.9|314.8|66.8|108–461.2|
+| Phase I warm |20|44.4|72.0|14.3|30.1–77.2|
+| Final warm |30|22.5|46.9|10.6|13–53.9|
+| Phase I fresh shortlist document, 10k |12|426.2|465.9|15.1|409.7–465.9|
+| Final fresh shortlist document, 10k |12|423.9|497.4|21.6|409.3–497.4|
+| Phase I sequential collection check |5|1246.9|1276.2|34.0|1181.8–1276.2|
+| Final sequential collection check |5|1157.5|1402.6|112.7|1094.2–1402.6|
 
-| Records | Raw local set ms before / after | Raw get ms before / after | 2.0 JSON import / export ms |
-|---:|---:|---:|---:|
-|10|1 / 1.6|1 / 2.7|88 / 167|
-|100|4.3 / 3|21.5 / 10.1|49 / 80|
-|1,000|29.7 / 26.2|397.8 / 35.2|141 / 105|
-|10,000|309.6 / 305.9|6,174.3 / 420.2|1,267 / 513|
+## Attribution
 
-One sample each. Raw calls include competing storage listeners and rendering. The separate extra-bench.mjs uses minimal records with IDs, title, timestamp and price, times file selection through success and download through local path resolution, then verifies exported count. No photos or long histories. The 10,000-item input was 768,806 bytes. File sizes and quota can dominate actual use.
+The Phase I shared entry imported React and the garage schema before loading the full store. Its main JS alone was 285,248 bytes. The 2,884-byte launcher has static controls, no initial runtime import and no migration or React mount. Theme, recent records and counts come from one bounded projection. An empty profile checks bytes in use after a miss. Legacy profiles read four keys when necessary. The workspace still validates every record and lazy loads tools and CSV. Total JS and CSS increased from 337,903 to 364,329 bytes.
 
-A separate offline blank document executed the known 1.2 content bundle once in 1.5 ms. A burst of 100 synthetic appends separated by microtasks invoked 100 observer callbacks totaling about 0.2 ms, excluding deferred work. No marketplace page or browser injection overhead was measured. 2.0 registers no content script or observer.
+Median cold DOMContentLoaded fell from 150.0 to 86.2 ms and ready DOM from 236.7 to 183.1 ms. The first get took 41.9 versus 54.9 ms. The read instrumentation excludes getBytesInUse. Timings overlap and cannot be summed. Removing workspace initialization helped. Browser navigation and storage latency still vary. Isolated React render and schema CPU times were not measured. Popup heap samples fell from 3.4 to 1.5 MB. No static-shell timing is substituted for readiness.
 
-Raw samples include serialization and parsing in [before](perf-before.json), [after](perf-after.json) and [additional checks](perf-extra.jsonl). No statistically significant or universal speed claim follows from these runs.
+Two intermediate sets of 20 gave 174.3 and 196.4 ms cold. A later set reached 253.1 ms. Alternating four blocks of ten per build yielded 252.1 versus 228.7 ms cold, p95 443.7 versus 566.8 and SD 101.3 versus 121.1. Warm medians were 37.6 versus 23.1. That intermediate package had the same launcher as final. Changing the module to a deferred classic script in a disposable copy gave 240.8 ms across 20 profiles and was discarded. These variations prevent a reliable sub-201 claim.
+
+## Why the collection numbers differ
+
+The fresh-document observer above starts after seeding. The older bench.mjs sequence changes the data at 10, 100, 1,000 and 10,000 rows and reopens the same hash. Its performance clock can span same-document navigation and earlier work. A generic selector could succeed on stale rows. In confirm-packed4 all five initial checks still showed Test 999. Its apparent improvement was rejected. The final implementation removes the 120 ms delay and reuses the event collection only with matching metadata. Writes still read the entire garage. Run node scripts/bench.mjs PATH with HEAP_CHECK=1. The confirmedMs column requires Test 9999 in both final and baseline. All five final trials already had the right title at the selector. The initial visible page contains 24 rows. Historical 7,737 and 1,167 ms observations remain in perf-before.json and perf-after.json and are approximate context only.
+
+After 1.5 seconds and forced GC, sequential median heap was 9.84 versus 10.02 MB. Fresh 10k CDP snapshots without forced GC were 13.2 versus 13.6 MB. The small increase and higher tail latency merit follow-up. Earlier heap inspection found two collection references in a live React view during refresh. Reload tests on that intermediate build stabilized near 8.1 MB. This does not exclude long-session leaks or establish performance at quota.
